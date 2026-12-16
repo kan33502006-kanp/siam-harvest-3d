@@ -1,0 +1,42 @@
+
+/* Siam Harvest 3D - Global Styles */
+
+:root {
+    --color-primary: #294b36;
+    --color-secondary: #638b52;
+    --color-accent: #d6b36a;
+    --color-background: #f5f3e8;
+    --color-text: #26382a;
+
+    --font-family: system-ui, sans-serif;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100%;
+    font-family: var(--font-family);
+}
+
+body {
+    background: var(--color-background);
+    color: var(--color-text);
+}
+
+#app {
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+
+button,
+input,
+select {
+    font: inherit;
+}

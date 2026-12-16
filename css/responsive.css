@@ -1,0 +1,44 @@
+
+/* Siam Harvest 3D - Responsive Layout */
+
+/* Mobile */
+@media (max-width: 600px) {
+
+    #loading-screen h1 {
+        font-size: 2rem;
+    }
+
+    #loading-screen h2 {
+        font-size: 1.2rem;
+    }
+
+}
+
+/* Tablet */
+@media (min-width: 601px)
+and (max-width: 1024px) {
+
+    #loading-screen h1 {
+        font-size: 3rem;
+    }
+
+}
+
+/* Desktop */
+@media (min-width: 1025px) {
+
+    #loading-screen h1 {
+        font-size: 3.5rem;
+    }
+
+}
+
+/* Landscape Mobile */
+@media (orientation: landscape)
+and (max-height: 500px) {
+
+    #loading-screen {
+        padding: 16px;
+    }
+
+}

@@ -1,0 +1,40 @@
+
+/* Siam Harvest 3D - Game Interface */
+
+#loading-screen {
+    min-height: 100vh;
+    min-height: 100dvh;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    padding: 24px;
+    text-align: center;
+
+    background: linear-gradient(
+        160deg,
+        #294b36,
+        #638b52
+    );
+
+    color: #ffffff;
+}
+
+#loading-screen h1 {
+    margin: 0;
+    font-size: 2.5rem;
+    color: var(--color-accent);
+}
+
+#loading-screen h2 {
+    margin: 12px 0;
+    font-size: 1.5rem;
+    font-weight: 500;
+}
+
+#loading-status {
+    margin-top: 24px;
+    font-size: 0.95rem;
+}
