@@ -1,220 +1,194 @@
 
+/**
+ * Siam Harvest 3D
+ * Application Bootstrap
+ */
+
 import { GAME_CONFIG }
     from '../config/game-config.js';
 
 import { screenManager }
     from '../ui/screen-manager.js';
 
+import { authUI }
+    from '../ui/auth-ui.js';
+
+
 export class AppBootstrap {
 
     constructor() {
+
         this.initialized = false;
-        this.eventsBound = false;
+        this.initializing = false;
+
     }
+
 
     async initialize() {
 
-        if (this.initialized) return;
+        if (
+
+            this.initialized ||
+
+            this.initializing
+
+        ) return;
+
+        this.initializing = true;
 
         try {
 
             screenManager.show('loading');
 
             screenManager.setLoading(
+
                 20,
+
                 'กำลังตรวจสอบระบบ...'
+
             );
 
             this.validateEnvironment();
 
-            screenManager.setLoading(
-                50,
-                'กำลังเตรียมหน้าจอเกม...'
-            );
-
-            this.bindEvents();
             this.renderVersion();
 
+            this.bindEvents();
+
             screenManager.setLoading(
-                100,
-                'ระบบพร้อมใช้งาน'
+
+                50,
+
+                'กำลังเชื่อมต่อระบบบัญชี...'
+
             );
 
-            await new Promise(resolve => {
-                requestAnimationFrame(() => {
-                    requestAnimationFrame(resolve);
-                });
-            });
-
-            screenManager.show(
-                GAME_CONFIG.ui.defaultScreen
-            );
+            await authUI.initialize();
 
             this.initialized = true;
 
             console.info(
-                `${GAME_CONFIG.name} ${GAME_CONFIG.version}`
+
+                GAME_CONFIG.name +
+                ' ' +
+                GAME_CONFIG.version
+
             );
 
-            console.info('Application initialized.');
+            console.info(
+                'AUTH_UI_INITIALIZED'
+            );
 
         } catch (error) {
 
-            console.error(error);
+            console.error(
+
+                'APPLICATION_INIT_FAILED',
+
+                error?.message
+
+            );
 
             screenManager.showError(
+
                 'ไม่สามารถเริ่มต้นเกมได้ กรุณาลองใหม่'
+
             );
+
+        } finally {
+
+            this.initializing = false;
 
         }
 
     }
+
 
     validateEnvironment() {
 
-        if (typeof Promise === 'undefined') {
-            throw new Error('Browser not supported');
+        if (
+
+            typeof Promise !== 'function' ||
+
+            !document.getElementById('app')
+
+        ) {
+
+            throw new Error(
+                'INVALID_ENVIRONMENT'
+            );
+
         }
 
-        if (!document.getElementById('app')) {
-            throw new Error('Application root not found');
-        }
+        const screens = [
 
-        const requiredScreens = [
             'loading',
             'login',
             'register',
-            'error'
+            'error',
+            'player',
+            'auth-recovery'
+
         ];
 
-        requiredScreens.forEach(name => {
+        for (const name of screens) {
 
-            if (!document.querySelector(
-                `[data-screen="${name}"]`
-            )) {
+            if (
+
+                !document.querySelector(
+
+                    '[data-screen="' +
+                    name +
+                    '"]'
+
+                )
+
+            ) {
+
                 throw new Error(
-                    `Missing screen: ${name}`
+                    'SCREEN_MISSING: ' + name
                 );
+
             }
 
-        });
+        }
 
     }
+
 
     renderVersion() {
 
-        document.querySelectorAll('[data-version]')
-            .forEach(element => {
+        document.querySelectorAll(
 
-                element.textContent =
-                    `Version ${GAME_CONFIG.version}`;
+            '[data-version]'
 
-            });
+        ).forEach(element => {
+
+            element.textContent =
+
+                'Version ' +
+                GAME_CONFIG.version;
+
+        });
 
     }
 
+
     bindEvents() {
 
-        if (this.eventsBound) return;
-
-        document.querySelectorAll('[data-navigate]')
-            .forEach(button => {
-
-                button.addEventListener('click', () => {
-
-                    screenManager.show(
-                        button.dataset.navigate
-                    );
-
-                });
-
-            });
-
-        const loginForm =
-            document.getElementById('login-form');
-
-        const registerForm =
-            document.getElementById('register-form');
-
-        loginForm.addEventListener('submit', event => {
-
-            event.preventDefault();
-
-            screenManager.notify(
-                'ระบบ Login จะเชื่อมต่อ Supabase ในขั้นตอนถัดไป',
-                'info'
+        const retry =
+            document.getElementById(
+                'retry-button'
             );
 
-        });
+        if (retry) {
 
-        registerForm.addEventListener('submit', event => {
+            retry.onclick = () => {
 
-            event.preventDefault();
-
-            const password =
-                document.getElementById(
-                    'register-password'
-                ).value;
-
-            const confirmPassword =
-                document.getElementById(
-                    'register-confirm-password'
-                ).value;
-
-            const displayName =
-                document.getElementById(
-                    'register-name'
-                ).value.trim();
-
-            if (!displayName) {
-
-                screenManager.notify(
-                    'กรุณาระบุชื่อผู้เล่น',
-                    'error'
-                );
-
-                return;
-
-            }
-
-            if (
-                password.length <
-                GAME_CONFIG.authentication.minPasswordLength
-            ) {
-
-                screenManager.notify(
-                    'รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร',
-                    'error'
-                );
-
-                return;
-
-            }
-
-            if (password !== confirmPassword) {
-
-                screenManager.notify(
-                    'รหัสผ่านทั้งสองช่องไม่ตรงกัน',
-                    'error'
-                );
-
-                return;
-
-            }
-
-            screenManager.notify(
-                'ระบบ Register จะเชื่อมต่อ Supabase ในขั้นตอนถัดไป',
-                'info'
-            );
-
-        });
-
-        document.getElementById('retry-button')
-            .addEventListener('click', () => {
                 window.location.reload();
-            });
 
-        this.eventsBound = true;
+            };
+
+        }
 
     }
 

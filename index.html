@@ -267,6 +267,126 @@
 
     </section>
 
+<!-- Player Dashboard -->
+<section
+    id="player-screen"
+    class="screen player-screen"
+    data-screen="player"
+    hidden
+>
+    <div class="player-card">
+
+        <div class="brand">
+            <div class="brand-icon">🌾</div>
+            <h1>Siam Harvest 3D</h1>
+            <p>วิถีเกษตรไทย</p>
+        </div>
+
+        <div class="player-header">
+
+            <div class="player-level">
+                <span>LEVEL</span>
+                <strong id="player-level">—</strong>
+            </div>
+
+            <div>
+                <h2 id="player-name">—</h2>
+                <p id="player-farm-name">—</p>
+            </div>
+
+        </div>
+
+        <div class="player-stats">
+
+            <div class="stat-card">
+                <span>🪙 Coins</span>
+                <strong id="player-coins">—</strong>
+            </div>
+
+            <div class="stat-card">
+                <span>💎 Gems</span>
+                <strong id="player-gems">—</strong>
+            </div>
+
+            <div class="stat-card">
+                <span>⭐ EXP</span>
+                <strong id="player-exp">—</strong>
+            </div>
+
+            <div class="stat-card">
+                <span>🌱 แปลงปลูก</span>
+                <strong id="player-plots">—</strong>
+            </div>
+
+            <div class="stat-card">
+                <span>📦 Barn</span>
+                <strong id="player-barn">—</strong>
+            </div>
+
+            <div class="stat-card">
+                <span>🌾 Silo</span>
+                <strong id="player-silo">—</strong>
+            </div>
+
+        </div>
+
+        <div class="player-status">
+            <span>●</span>
+            เชื่อมต่อบัญชีสำเร็จ
+        </div>
+
+        <p class="development-note">
+            ระบบฟาร์ม 3D อยู่ระหว่างการพัฒนา
+        </p>
+
+        <button
+            id="logout-button"
+            class="btn btn-danger"
+            type="button"
+        >
+            ออกจากเกม
+        </button>
+
+        <p class="version" data-version></p>
+
+    </div>
+</section>
+
+<!-- Authentication Recovery -->
+<section
+    class="screen auth-screen"
+    data-screen="auth-recovery"
+    hidden
+>
+    <div class="auth-card">
+
+        <div class="brand-icon">⚠️</div>
+
+        <h2>ไม่สามารถดำเนินการต่อได้</h2>
+
+        <p id="auth-recovery-message"
+           role="alert">
+        </p>
+
+        <button
+            id="auth-retry-button"
+            class="btn btn-primary"
+            type="button"
+        >
+            ลองอีกครั้ง
+        </button>
+
+        <button
+            id="auth-recovery-logout"
+            class="btn btn-secondary"
+            type="button"
+        >
+            ออกจากระบบ
+        </button>
+
+    </div>
+</section>
+
 
     <!-- NOTIFICATION -->
 

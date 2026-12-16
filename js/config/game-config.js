@@ -21,7 +21,7 @@ export const GAME_CONFIG = Object.freeze({
     multiplayerMode: 'asynchronous',
 
     authentication: Object.freeze({
-        enabled: false,
+        enabled: true,
         minPasswordLength: 8,
         maxDisplayNameLength: 50
     }),
