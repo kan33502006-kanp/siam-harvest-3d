@@ -1,14 +1,30 @@
 
-/* Siam Harvest 3D - Global Styles */
+/* Siam Harvest 3D - Design System */
 
 :root {
+
     --color-primary: #294b36;
     --color-secondary: #638b52;
     --color-accent: #d6b36a;
+
     --color-background: #f5f3e8;
+    --color-surface: #ffffff;
     --color-text: #26382a;
+    --color-muted: #687568;
+    --color-border: #d6ddce;
+
+    --color-success: #347849;
+    --color-error: #b74343;
+
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 22px;
+
+    --shadow-card:
+        0 12px 40px rgba(20, 45, 28, 0.18);
 
     --font-family: system-ui, sans-serif;
+
 }
 
 * {
@@ -35,8 +51,40 @@ body {
     min-height: 100dvh;
 }
 
+[hidden] {
+    display: none !important;
+}
+
 button,
 input,
 select {
     font: inherit;
+}
+
+button {
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+button:focus-visible,
+input:focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 2px;
+}
+
+h1,
+h2,
+p {
+    margin-top: 0;
+}
+
+.screen {
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
 }

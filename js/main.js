@@ -1,34 +1,17 @@
 
 /**
  * Siam Harvest 3D
- * วิถีเกษตรไทย
- *
  * Application Entry Point
- * Version: 1.0.0-dev
  */
 
-const APP_NAME = 'Siam Harvest 3D';
-const APP_VERSION = '1.0.0-dev';
+import { AppBootstrap }
+    from './core/app-bootstrap.js';
 
-function initializeApp() {
+const app = new AppBootstrap();
 
-    console.info(
-        `${APP_NAME} ${APP_VERSION}`
-    );
+function startApplication() {
 
-    console.info(
-        'Application initialized.'
-    );
-
-    const loadingStatus =
-        document.getElementById('loading-status');
-
-    if (loadingStatus) {
-
-        loadingStatus.textContent =
-            'Frontend Structure Ready';
-
-    }
+    app.initialize();
 
 }
 
@@ -36,12 +19,12 @@ if (document.readyState === 'loading') {
 
     document.addEventListener(
         'DOMContentLoaded',
-        initializeApp,
+        startApplication,
         { once: true }
     );
 
 } else {
 
-    initializeApp();
+    startApplication();
 
 }

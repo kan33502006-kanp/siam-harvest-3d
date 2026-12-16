@@ -1,9 +1,9 @@
 
-/* Siam Harvest 3D - Game Interface */
+/* Siam Harvest 3D - Game UI */
 
-#loading-screen {
-    min-height: 100vh;
-    min-height: 100dvh;
+/* LOADING */
+
+.loading-screen {
 
     display: flex;
     flex-direction: column;
@@ -11,30 +11,288 @@
     justify-content: center;
 
     padding: 24px;
+
     text-align: center;
+    color: white;
 
     background: linear-gradient(
         160deg,
-        #294b36,
+        #203e2b,
         #638b52
     );
 
-    color: #ffffff;
 }
 
-#loading-screen h1 {
-    margin: 0;
-    font-size: 2.5rem;
+.loading-screen h1 {
     color: var(--color-accent);
+    font-size: 2.8rem;
+    margin-bottom: 8px;
 }
 
-#loading-screen h2 {
-    margin: 12px 0;
-    font-size: 1.5rem;
+.loading-screen h2 {
+    font-size: 1.4rem;
     font-weight: 500;
 }
 
+.brand-icon {
+    font-size: 3.5rem;
+    margin-bottom: 12px;
+}
+
+.loading-container {
+    width: 100%;
+    max-width: 320px;
+    margin: 28px 0;
+}
+
 #loading-status {
-    margin-top: 24px;
     font-size: 0.95rem;
+}
+
+#loading-progress {
+
+    display: block;
+
+    width: 100%;
+    height: 12px;
+
+    margin-bottom: 12px;
+
+    accent-color: var(--color-accent);
+
+}
+
+
+/* AUTHENTICATION */
+
+.auth-screen {
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 28px;
+
+    background:
+        radial-gradient(
+            ellipse at top right,
+            #d9d6a4 0%,
+            transparent 50%
+        ),
+        linear-gradient(
+            150deg,
+            #294b36,
+            #7a9d60
+        );
+
+}
+
+.auth-card {
+
+    width: 100%;
+    max-width: 440px;
+
+    padding: 32px;
+
+    background: var(--color-background);
+
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+
+}
+
+.brand {
+    text-align: center;
+    margin-bottom: 24px;
+}
+
+.brand h1 {
+
+    margin-bottom: 6px;
+
+    color: var(--color-primary);
+
+    font-size: 2rem;
+    line-height: 1.2;
+
+}
+
+.brand p {
+
+    color: var(--color-secondary);
+    margin-bottom: 0;
+
+}
+
+.auth-card h2 {
+
+    text-align: center;
+
+    font-size: 1.35rem;
+    margin-bottom: 12px;
+
+}
+
+.subtitle {
+
+    text-align: center;
+    color: var(--color-muted);
+    font-size: 0.9rem;
+
+    margin-bottom: 24px;
+
+}
+
+
+/* FORMS */
+
+.form-group {
+    margin-bottom: 16px;
+}
+
+.form-group label {
+
+    display: block;
+
+    margin-bottom: 7px;
+
+    font-size: 0.9rem;
+    font-weight: 600;
+
+}
+
+.form-group input {
+
+    width: 100%;
+    min-height: 48px;
+
+    padding: 12px 14px;
+
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+
+    background: var(--color-surface);
+    color: var(--color-text);
+
+    font-size: 16px;
+
+}
+
+.form-group input:focus {
+
+    border-color: var(--color-secondary);
+
+}
+
+
+/* BUTTONS */
+
+.btn {
+
+    width: 100%;
+    min-height: 48px;
+
+    padding: 12px 16px;
+
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+
+    font-weight: 600;
+
+}
+
+.btn-primary {
+
+    background: var(--color-primary);
+    color: white;
+
+}
+
+.btn-primary:hover {
+
+    background: #365d42;
+
+}
+
+.btn-secondary {
+
+    margin-top: 12px;
+
+    background: transparent;
+    color: var(--color-primary);
+
+    border-color: var(--color-secondary);
+
+}
+
+.btn:active {
+
+    transform: translateY(1px);
+
+}
+
+.version {
+
+    margin-top: 24px;
+
+    text-align: center;
+    color: var(--color-muted);
+
+    font-size: 0.75rem;
+
+}
+
+
+/* NOTIFICATIONS */
+
+.notification {
+
+    position: fixed;
+
+    bottom: 24px;
+    left: 50%;
+
+    transform: translateX(-50%);
+
+    width: calc(100% - 32px);
+    max-width: 440px;
+
+    padding: 16px;
+
+    border-radius: var(--radius-md);
+
+    background: var(--color-primary);
+    color: white;
+
+    box-shadow: var(--shadow-card);
+
+    text-align: center;
+
+    overflow-wrap: anywhere;
+
+    z-index: 1000;
+
+}
+
+.notification[data-type="error"] {
+
+    background: var(--color-error);
+
+}
+
+.notification[data-type="success"] {
+
+    background: var(--color-success);
+
+}
+
+
+/* ERROR SCREEN */
+
+.error-card {
+    text-align: center;
+}
+
+#error-message {
+    color: var(--color-muted);
 }
