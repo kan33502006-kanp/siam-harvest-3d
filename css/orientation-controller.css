@@ -1,0 +1,206 @@
+
+/* ==========================================
+   SIAM HARVEST 3D
+   Fullscreen & Landscape Controller
+   Version: 1.0.0
+   ========================================== */
+
+.sh-game-root:fullscreen {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+}
+
+.sh-game-root:-webkit-full-screen {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+}
+
+/* ==========================================
+   FULLSCREEN BUTTON
+   ========================================== */
+
+.sh-game-root .sh-fullscreen-toggle {
+
+    position: absolute;
+
+    right: calc(
+        12px + env(safe-area-inset-right, 0px)
+    );
+
+    bottom: calc(
+        12px + env(safe-area-inset-bottom, 0px)
+    );
+
+    z-index: 15;
+
+    width: 48px;
+    height: 48px;
+
+    display: grid;
+    place-items: center;
+
+    background: linear-gradient(
+        180deg,
+        #60482f,
+        #30251a
+    );
+
+    color: #fff2d2;
+
+    border: 2px solid #d9b477;
+    border-radius: 12px;
+
+    box-shadow:
+        0 3px 8px rgba(0,0,0,.25);
+
+    font-size: 25px;
+    cursor: pointer;
+
+    touch-action: manipulation;
+    pointer-events: auto;
+}
+
+.sh-game-root .sh-fullscreen-toggle:active {
+    filter: brightness(1.2);
+}
+
+.sh-game-root .sh-fullscreen-toggle:focus-visible {
+    outline: 3px solid white;
+    outline-offset: 3px;
+}
+
+.sh-game-root .sh-fullscreen-toggle:disabled {
+    opacity: .5;
+    cursor: default;
+}
+
+/* ==========================================
+   ORIENTATION OVERLAY
+   ========================================== */
+
+.sh-game-root .sh-orientation-overlay {
+
+    position: absolute;
+    inset: 0;
+
+    z-index: 80;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 24px;
+
+    background:
+        radial-gradient(
+            ellipse at center,
+            #344b30,
+            #17271b
+        );
+
+    color: #fff2d2;
+
+    text-align: center;
+
+    pointer-events: auto;
+    touch-action: manipulation;
+}
+
+.sh-game-root .sh-orientation-content {
+
+    width: min(100%, 340px);
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    gap: 14px;
+}
+
+.sh-game-root .sh-rotate-icon {
+
+    width: 96px;
+    height: 96px;
+
+    color: #e5c385;
+
+    animation:
+        sh-rotate-device 2.8s ease-in-out infinite;
+}
+
+.sh-game-root .sh-rotate-title {
+
+    margin: 0;
+
+    font-size: 24px;
+    font-weight: 700;
+}
+
+.sh-game-root .sh-rotate-description {
+
+    margin: 0;
+
+    font-size: 14px;
+    line-height: 1.7;
+
+    color: #d5dfc8;
+}
+
+.sh-game-root .sh-rotate-button {
+
+    min-height: 46px;
+
+    padding: 10px 20px;
+
+    border: 2px solid #d9b477;
+    border-radius: 12px;
+
+    background: #493723;
+    color: #fff2d2;
+
+    font: inherit;
+
+    cursor: pointer;
+}
+
+.sh-game-root .sh-orientation-overlay[hidden],
+.sh-game-root .sh-fullscreen-toggle[hidden] {
+
+    display: none !important;
+}
+
+@keyframes sh-rotate-device {
+
+    0%, 20% {
+        transform: rotate(0deg);
+    }
+
+    60%, 85% {
+        transform: rotate(-90deg);
+    }
+
+    100% {
+        transform: rotate(0deg);
+    }
+}
+
+@media (orientation: portrait) {
+
+    .sh-game-root .sh-fullscreen-toggle {
+
+        bottom: calc(
+            82px + env(safe-area-inset-bottom, 0px)
+        );
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .sh-game-root .sh-rotate-icon {
+        animation: none;
+    }
+}
