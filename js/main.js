@@ -1,7 +1,8 @@
 
 /**
- * Siam Harvest 3D - Application Entry Point
- * Phase 11H-04.04-D
+ * Siam Harvest 3D
+ * Application Entry Point
+ * Phase 11H-04.05
  */
 import { AppBootstrap } from './core/app-bootstrap.js';
 
@@ -17,15 +18,36 @@ async function startApplication() {
             './ui/player-data-binding.js'
         );
 
-        const result = await initializePlayerDataBinding();
+        const binding = await initializePlayerDataBinding();
 
-        if (result.success) {
-            console.info('PLAYER_DATA_BINDING_STARTED');
-        } else {
+        if (!binding.success) {
             console.warn(
                 'PLAYER_DATA_BINDING_FAILED',
-                result.code
+                binding.code
             );
+            return;
+        }
+
+        console.info('PLAYER_DATA_BINDING_STARTED');
+
+        try {
+            const { initializeFarmScene } = await import(
+                './ui/farm-scene.js'
+            );
+
+            const result = initializeFarmScene();
+
+            if (result.success) {
+                console.info(result.code);
+            } else {
+                console.warn(
+                    'FARM_SCENE_FAILED',
+                    result.code
+                );
+            }
+
+        } catch {
+            console.warn('FARM_SCENE_MODULE_FAILED');
         }
 
     } catch {
