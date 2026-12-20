@@ -1,20 +1,28 @@
-
 /**
  * Siam Harvest 3D
- * Automatic Farm Startup R2
+ * Automatic Farm Startup
+ * 11H-04.06-A-R1
  */
 
 import { AppBootstrap } from './core/app-bootstrap.js';
 
-const VERSION = '11H-04.05-R2';
+const VERSION = '11H-04.06-A-R1';
+
+const FARM_SCENE_MODULE =
+    './ui/farm-scene.js?v=11H-04.06-A-R1';
 
 const app = new AppBootstrap();
 
 let started = false;
 
 function publish(stage, details = {}) {
+
     window.SH3D_FARM_BOOT = Object.freeze({
         version: VERSION,
+        farmModule: new URL(
+            FARM_SCENE_MODULE,
+            import.meta.url
+        ).href,
         stage,
         ...details
     });
@@ -26,6 +34,7 @@ function publish(stage, details = {}) {
 }
 
 async function startApplication() {
+
     if (started) return;
 
     started = true;
@@ -33,9 +42,11 @@ async function startApplication() {
     publish('STARTING');
 
     try {
+
         await app.initialize();
 
         if (!app.initialized) {
+
             throw new Error('APP_INIT_FAILED');
         }
 
@@ -48,6 +59,7 @@ async function startApplication() {
             await initializePlayerDataBinding();
 
         if (!binding.success) {
+
             throw new Error(
                 binding.code || 'BINDING_INIT_FAILED'
             );
@@ -56,7 +68,7 @@ async function startApplication() {
         const {
             farmScene,
             initializeFarmScene
-        } = await import('./ui/farm-scene.js');
+        } = await import(FARM_SCENE_MODULE);
 
         const bridge = initializeFarmScene();
 
@@ -64,6 +76,7 @@ async function startApplication() {
             !bridge.success ||
             !farmScene.getStatus().running
         ) {
+
             throw new Error(
                 bridge.code || 'FARM_BRIDGE_INIT_FAILED'
             );
@@ -86,20 +99,20 @@ async function startApplication() {
 
         let recovery = 'NOT_REQUIRED';
 
-        // Recover only when the HUD is ready
-        // but the authorized snapshot is missing.
         if (
             context &&
             authUI.isPlayerRuntimeCurrent(context) &&
             playerDataBinding.getStatus().status === 'READY' &&
             !playerDataBinding.getStatus().loading
         ) {
+
             const snapshot = gameState.getSnapshot();
 
             if (
                 !snapshot ||
                 snapshot.userId !== context.userId
             ) {
+
                 const result =
                     await playerDataBinding.refresh({
                         force: true
@@ -121,6 +134,7 @@ async function startApplication() {
         });
 
     } catch (error) {
+
         publish('ERROR', {
             code:
                 error?.message ||
@@ -130,11 +144,14 @@ async function startApplication() {
 }
 
 if (document.readyState === 'loading') {
+
     document.addEventListener(
         'DOMContentLoaded',
         startApplication,
         { once: true }
     );
+
 } else {
+
     void startApplication();
 }
