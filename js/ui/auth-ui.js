@@ -1,30 +1,24 @@
-
 /**
  * Siam Harvest 3D
  * Authentication UI Controller
- * Version: 1.0.0
+ * Version: 1.1.0
+ * Player Runtime Ready Integration
  */
 
-import { screenManager }
-    from './screen-manager.js';
-
-import { authService }
-    from '../services/auth-service.js';
-
-import { registerService }
-    from '../services/register-service.js';
-
-import { loginService }
-    from '../services/login-service.js';
-
-import { sessionService }
-    from '../services/session-service.js';
-
-import { logoutService }
-    from '../services/logout-service.js';
-
+import { screenManager } from './screen-manager.js';
+import { authService } from '../services/auth-service.js';
+import { registerService } from '../services/register-service.js';
+import { loginService } from '../services/login-service.js';
+import { sessionService } from '../services/session-service.js';
+import { logoutService } from '../services/logout-service.js';
+import { SafeStateLoader } from '../core/safe-state-loader.js';
 
 export class AuthUI {
+
+    #runtimeContext = null;
+    #runtimeLoader = null;
+    #runtimeListeners = new Set();
+    #observedUserId = undefined;
 
     constructor() {
 
@@ -40,11 +34,283 @@ export class AuthUI {
 
     }
 
+    // =========================================
+    // PLAYER RUNTIME CONTEXT
+    // =========================================
+
+    getPlayerRuntimeContext() {
+
+        const context = this.#runtimeContext;
+
+        if (
+            !context ||
+            !this.#runtimeLoader ||
+            this.authRevision !== context.revision ||
+            this.activeUserId !== context.userId ||
+            this.playerState?.profile?.id !== context.userId ||
+            (
+                this.#observedUserId !== undefined &&
+                this.#observedUserId !== context.userId
+            ) ||
+            !logoutService.isGenerationCurrent(
+                context.generation
+            )
+        ) {
+            return null;
+        }
+
+        return context;
+
+    }
+
+    isPlayerRuntimeCurrent(context) {
+
+        return Boolean(
+            context &&
+            this.getPlayerRuntimeContext() === context
+        );
+
+    }
+
+    subscribePlayerRuntime(listener) {
+
+        if (typeof listener !== 'function') {
+
+            throw new TypeError(
+                'INVALID_PLAYER_RUNTIME_LISTENER'
+            );
+
+        }
+
+        this.#runtimeListeners.add(listener);
+
+        this.#callRuntimeListener(
+            listener,
+            this.getPlayerRuntimeContext()
+        );
+
+        return () => this.#runtimeListeners.delete(listener);
+
+    }
+
+    #callRuntimeListener(listener, context) {
+
+        try {
+
+            Promise.resolve(listener(context)).catch(() => {
+
+                console.warn(
+                    'PLAYER_RUNTIME_LISTENER_FAILED'
+                );
+
+            });
+
+        } catch {
+
+            console.warn(
+                'PLAYER_RUNTIME_LISTENER_FAILED'
+            );
+
+        }
+
+    }
+
+    #notifyRuntime(context) {
+
+        for (const listener of [...this.#runtimeListeners]) {
+
+            if (!this.#runtimeListeners.has(listener)) {
+                continue;
+            }
+
+            if (
+                context &&
+                !this.isPlayerRuntimeCurrent(context)
+            ) {
+                break;
+            }
+
+            if (
+                !context &&
+                this.getPlayerRuntimeContext()
+            ) {
+                break;
+            }
+
+            this.#callRuntimeListener(
+                listener,
+                context
+            );
+
+        }
+
+    }
+
+    #activatePlayerContext(result, generation, revision) {
+
+        if (
+            this.authRevision !== revision ||
+            this.activeUserId !== result.userId ||
+            this.playerState?.profile?.id !== result.userId ||
+            (
+                this.#observedUserId !== undefined &&
+                this.#observedUserId !== result.userId
+            ) ||
+            !logoutService.isGenerationCurrent(generation)
+        ) {
+
+            throw new Error(
+                'PLAYER_RUNTIME_NOT_READY'
+            );
+
+        }
+
+        this.#runtimeLoader = new SafeStateLoader();
+
+        const context = Object.freeze({
+
+            userId: result.userId,
+            generation,
+            revision
+
+        });
+
+        this.#runtimeContext = context;
+
+        this.#notifyRuntime(context);
+
+    }
+
+    #runtimeFailure(code, message) {
+
+        return Object.freeze({
+
+            success: false,
+            code,
+            message,
+            retries: 0,
+            recovered: false
+
+        });
+
+    }
+
+    // =========================================
+    // SAFE PLAYER STATE LOADING
+    // =========================================
+
+    async loadPlayerState(
+        options = {},
+        context = this.getPlayerRuntimeContext()
+    ) {
+
+        if (!context) {
+
+            return this.#runtimeFailure(
+
+                'PLAYER_RUNTIME_NOT_READY',
+                'ระบบผู้เล่นยังไม่พร้อมใช้งาน'
+
+            );
+
+        }
+
+        if (!this.isPlayerRuntimeCurrent(context)) {
+
+            return this.#runtimeFailure(
+
+                'PLAYER_RUNTIME_CHANGED',
+                'สถานะบัญชีเปลี่ยนแปลง'
+
+            );
+
+        }
+
+        const loader = this.#runtimeLoader;
+
+        let result;
+
+        try {
+
+            result = await loader.load(options);
+
+        } catch {
+
+            if (!this.isPlayerRuntimeCurrent(context)) {
+
+                return this.#runtimeFailure(
+
+                    'PLAYER_RUNTIME_CHANGED',
+                    'สถานะบัญชีเปลี่ยนแปลง'
+
+                );
+
+            }
+
+            return this.#runtimeFailure(
+
+                'PLAYER_STATE_LOAD_FAILED',
+                'ไม่สามารถโหลดข้อมูลเกมได้'
+
+            );
+
+        }
+
+        if (
+            !this.isPlayerRuntimeCurrent(context) ||
+            this.#runtimeLoader !== loader
+        ) {
+
+            return this.#runtimeFailure(
+
+                'PLAYER_RUNTIME_CHANGED',
+                'สถานะบัญชีเปลี่ยนแปลง'
+
+            );
+
+        }
+
+        if (!result?.success) {
+
+            return result ?? this.#runtimeFailure(
+
+                'PLAYER_STATE_LOAD_FAILED',
+                'ไม่สามารถโหลดข้อมูลเกมได้'
+
+            );
+
+        }
+
+        if (
+            result.userId !== context.userId ||
+            result.snapshot?.userId !== context.userId
+        ) {
+
+            return this.#runtimeFailure(
+
+                'PLAYER_STATE_OWNER_MISMATCH',
+                'ข้อมูลบัญชีไม่ตรงกัน'
+
+            );
+
+        }
+
+        return Object.freeze({
+
+            ...result,
+            runtimeContext: context
+
+        });
+
+    }
+
+    // =========================================
+    // DOM UTILITIES
+    // =========================================
 
     element(id) {
 
-        const element =
-            document.getElementById(id);
+        const element = document.getElementById(id);
 
         if (!element) {
 
@@ -57,7 +323,6 @@ export class AuthUI {
         return element;
 
     }
-
 
     setBusy(value) {
 
@@ -82,7 +347,6 @@ export class AuthUI {
 
     }
 
-
     clearPasswords() {
 
         [
@@ -99,11 +363,25 @@ export class AuthUI {
 
     }
 
-
     clearPlayer() {
 
+        const hadRuntime =
+            this.#runtimeContext !== null;
+
+        const loader = this.#runtimeLoader;
+
+        this.#runtimeContext = null;
+        this.#runtimeLoader = null;
         this.playerState = null;
         this.activeUserId = null;
+
+        if (loader) {
+            loader.dispose();
+        }
+
+        if (hadRuntime) {
+            this.#notifyRuntime(null);
+        }
 
         [
 
@@ -125,17 +403,18 @@ export class AuthUI {
 
     }
 
+    // =========================================
+    // SCREEN MANAGEMENT
+    // =========================================
 
     showGuest() {
 
         this.clearPlayer();
-
         this.clearPasswords();
 
         screenManager.show('login');
 
     }
-
 
     showRecovery(message, action = 'restore') {
 
@@ -151,7 +430,6 @@ export class AuthUI {
 
     }
 
-
     showLoading(message) {
 
         screenManager.show('loading');
@@ -162,7 +440,6 @@ export class AuthUI {
         );
 
     }
-
 
     async execute(task) {
 
@@ -179,7 +456,6 @@ export class AuthUI {
             this.showRecovery(
 
                 'ระบบเกิดข้อผิดพลาด กรุณาลองใหม่',
-
                 this.retryAction
 
             );
@@ -198,6 +474,9 @@ export class AuthUI {
 
     }
 
+    // =========================================
+    // PLAYER RENDERING
+    // =========================================
 
     renderPlayer(result) {
 
@@ -207,13 +486,8 @@ export class AuthUI {
             logoutService.getGeneration();
 
         if (
-
-            !logoutService.isGenerationCurrent(
-                generation
-            ) ||
-
+            !logoutService.isGenerationCurrent(generation) ||
             state?.profile?.id !== result.userId
-
         ) {
 
             throw new Error(
@@ -260,11 +534,9 @@ export class AuthUI {
 
         };
 
-        for (const [id, value]
-            of Object.entries(values)) {
+        for (const [id, value] of Object.entries(values)) {
 
-            this.element(id).textContent =
-                String(value);
+            this.element(id).textContent = String(value);
 
         }
 
@@ -272,6 +544,9 @@ export class AuthUI {
 
     }
 
+    // =========================================
+    // SESSION RESTORE & RUNTIME ACTIVATION
+    // =========================================
 
     async restorePlayer(expectedUserId = null) {
 
@@ -315,11 +590,8 @@ export class AuthUI {
         }
 
         if (
-
             expectedUserId &&
-
             result.userId !== expectedUserId
-
         ) {
 
             this.showRecovery(
@@ -330,7 +602,7 @@ export class AuthUI {
 
         }
 
-        // Remove previous runtime before activation
+        // Cleanup previous runtime
 
         if (logoutService.getCleanupCount() > 0) {
 
@@ -342,7 +614,6 @@ export class AuthUI {
                 this.showRecovery(
 
                     'ไม่สามารถล้างข้อมูลเดิมได้',
-
                     'logout'
 
                 );
@@ -353,12 +624,15 @@ export class AuthUI {
 
         }
 
+        // Verify account before activation
+
         if (
-
             revision !== this.authRevision ||
-
+            (
+                this.#observedUserId !== undefined &&
+                this.#observedUserId !== result.userId
+            ) ||
             !logoutService.activateRuntime()
-
         ) {
 
             this.showRecovery(
@@ -369,10 +643,12 @@ export class AuthUI {
 
         }
 
+        const generation =
+            logoutService.getGeneration();
+
         logoutService.registerCleanup(
 
             'auth-ui-player-state',
-
             () => this.clearPlayer()
 
         );
@@ -382,13 +658,25 @@ export class AuthUI {
         screenManager.notify(
 
             'เข้าสู่ฟาร์มสำเร็จ',
-
             'success'
+
+        );
+
+        // Publish only after runtime and player UI are ready.
+
+        this.#activatePlayerContext(
+
+            result,
+            generation,
+            revision
 
         );
 
     }
 
+    // =========================================
+    // LOGIN
+    // =========================================
 
     async handleLogin() {
 
@@ -406,13 +694,12 @@ export class AuthUI {
 
             this.retryAction = 'restore';
 
-            const result =
-                await loginService.login({
+            const result = await loginService.login({
 
-                    email,
-                    password
+                email,
+                password
 
-                });
+            });
 
             if (!result.success) {
 
@@ -421,7 +708,6 @@ export class AuthUI {
                 screenManager.notify(
 
                     result.message,
-
                     'error'
 
                 );
@@ -440,6 +726,9 @@ export class AuthUI {
 
     }
 
+    // =========================================
+    // REGISTER
+    // =========================================
 
     async handleRegister() {
 
@@ -448,19 +737,13 @@ export class AuthUI {
         const values = {
 
             displayName:
-                this.element(
-                    'register-name'
-                ).value,
+                this.element('register-name').value,
 
             email:
-                this.element(
-                    'register-email'
-                ).value,
+                this.element('register-email').value,
 
             password:
-                this.element(
-                    'register-password'
-                ).value,
+                this.element('register-password').value,
 
             confirmPassword:
                 this.element(
@@ -476,9 +759,7 @@ export class AuthUI {
             this.retryAction = 'restore';
 
             const result =
-                await registerService.register(
-                    values
-                );
+                await registerService.register(values);
 
             if (!result.success) {
 
@@ -487,7 +768,6 @@ export class AuthUI {
                 screenManager.notify(
 
                     result.message,
-
                     'error'
 
                 );
@@ -499,11 +779,8 @@ export class AuthUI {
             this.element('register-form').reset();
 
             if (
-
                 result.requiresEmailConfirmation ||
-
                 !result.sessionExists
-
             ) {
 
                 this.showGuest();
@@ -511,7 +788,6 @@ export class AuthUI {
                 screenManager.notify(
 
                     'กรุณายืนยันอีเมลก่อนเข้าสู่ระบบ',
-
                     'success'
 
                 );
@@ -528,6 +804,9 @@ export class AuthUI {
 
     }
 
+    // =========================================
+    // LOGOUT
+    // =========================================
 
     async handleLogout() {
 
@@ -538,7 +817,6 @@ export class AuthUI {
             this.authRevision++;
 
             this.clearPlayer();
-
             this.clearPasswords();
 
             this.showLoading(
@@ -553,7 +831,6 @@ export class AuthUI {
                 this.showRecovery(
 
                     result.message,
-
                     'logout'
 
                 );
@@ -573,7 +850,6 @@ export class AuthUI {
             screenManager.notify(
 
                 'ออกจากเกมสำเร็จ',
-
                 'success'
 
             );
@@ -582,20 +858,22 @@ export class AuthUI {
 
     }
 
+    // =========================================
+    // AUTH STATE COORDINATION
+    // =========================================
 
     scheduleAuthCheck() {
 
         this.authEventPending = true;
 
         if (
-
             this.busy ||
-
             this.authEventTimer !== null
+        ) {
+            return;
+        }
 
-        ) return;
-
-        // Run outside the Supabase auth callback
+        // Run outside Supabase auth callback.
 
         this.authEventTimer = setTimeout(() => {
 
@@ -608,13 +886,21 @@ export class AuthUI {
             this.execute(async () => {
 
                 if (this.retryAction === 'logout') {
+                    return;
+                }
+
+                const revision = this.authRevision;
+
+                const current =
+                    await sessionService.checkSession();
+
+                if (revision !== this.authRevision) {
+
+                    this.scheduleAuthCheck();
 
                     return;
 
                 }
-
-                const current =
-                    await sessionService.checkSession();
 
                 if (!current.success) {
 
@@ -628,30 +914,41 @@ export class AuthUI {
 
                 if (!current.authenticated) {
 
-                    const result =
-                        await logoutService.logout();
+                    // Prevent duplicate logout when
+                    // session and cleanup are completed.
 
-                    if (!result.success) {
+                    const alreadyCleanGuest =
 
-                        this.showRecovery(
+                        logoutService.isRuntimeBlocked() &&
+                        !logoutService.isProcessing() &&
+                        logoutService.getCleanupCount() === 0 &&
+                        this.activeUserId === null &&
+                        this.playerState === null &&
+                        this.#runtimeContext === null;
 
-                            result.message,
+                    if (!alreadyCleanGuest) {
 
-                            'logout'
+                        const result =
+                            await logoutService.logout();
 
-                        );
+                        if (!result.success) {
 
-                        return;
+                            this.showRecovery(
+
+                                result.message,
+                                'logout'
+
+                            );
+
+                            return;
+
+                        }
 
                     }
 
-                    // Keep an open registration form
-
                     if (
-
-                        screenManager.currentScreen
-                            !== 'register'
-
+                        screenManager.currentScreen !==
+                        'register'
                     ) {
 
                         this.showGuest();
@@ -663,13 +960,9 @@ export class AuthUI {
                 }
 
                 if (
-
-                    current.userId !==
-                        this.activeUserId ||
-
-                    screenManager.currentScreen
-                        !== 'player'
-
+                    current.userId !== this.activeUserId ||
+                    !this.getPlayerRuntimeContext() ||
+                    screenManager.currentScreen !== 'player'
                 ) {
 
                     await this.restorePlayer(
@@ -684,6 +977,9 @@ export class AuthUI {
 
     }
 
+    // =========================================
+    // EVENT BINDING
+    // =========================================
 
     bindEvents() {
 
@@ -742,31 +1038,25 @@ export class AuthUI {
             '[data-navigate]'
         ).forEach(button => {
 
-            button.addEventListener(
-                'click',
-                () => {
+            button.addEventListener('click', () => {
 
-                    if (this.busy) return;
+                if (this.busy) return;
 
-                    const target =
-                        button.dataset.navigate;
+                const target =
+                    button.dataset.navigate;
 
-                    if (
+                if (
+                    target === 'login' ||
+                    target === 'register'
+                ) {
 
-                        target === 'login' ||
+                    this.clearPasswords();
 
-                        target === 'register'
-
-                    ) {
-
-                        this.clearPasswords();
-
-                        screenManager.show(target);
-
-                    }
+                    screenManager.show(target);
 
                 }
-            );
+
+            });
 
         });
 
@@ -774,6 +1064,9 @@ export class AuthUI {
 
     }
 
+    // =========================================
+    // INITIALIZATION
+    // =========================================
 
     async initialize() {
 
@@ -788,19 +1081,37 @@ export class AuthUI {
 
                         (event, session) => {
 
-                            if (
+                            const eventUserId =
+                                session?.user?.id ?? null;
 
+                            const identityKnown =
+
+                                eventUserId !== null ||
+                                event === 'INITIAL_SESSION' ||
                                 event === 'SIGNED_OUT' ||
+                                event === 'SIGNED_IN';
 
+                            const identityChanged =
+
+                                identityKnown &&
+                                this.#observedUserId !== undefined &&
+                                this.#observedUserId !== eventUserId;
+
+                            if (identityKnown) {
+
+                                this.#observedUserId =
+                                    eventUserId;
+
+                            }
+
+                            if (
+                                event === 'SIGNED_OUT' ||
+                                identityChanged ||
                                 (
-
                                     this.activeUserId &&
-
-                                    session?.user?.id !==
+                                    eventUserId !==
                                         this.activeUserId
-
                                 )
-
                             ) {
 
                                 this.authRevision++;
@@ -814,13 +1125,10 @@ export class AuthUI {
                             }
 
                             if (
-
                                 event === 'SIGNED_OUT' ||
-
                                 event === 'SIGNED_IN' ||
-
-                                event === 'USER_UPDATED'
-
+                                event === 'USER_UPDATED' ||
+                                identityChanged
                             ) {
 
                                 this.scheduleAuthCheck();
@@ -840,6 +1148,5 @@ export class AuthUI {
     }
 
 }
-
 
 export const authUI = new AuthUI();
