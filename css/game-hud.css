@@ -1,0 +1,447 @@
+
+/* ==========================================
+   SIAM HARVEST 3D
+   Authentic Thai Farm - Game HUD
+   Version: 1.0.0
+   ========================================== */
+
+.sh-game-root.sh-authentic-hud {
+
+    --hud-gold: #d6ad6c;
+    --hud-cream: #fff2d2;
+    --hud-wood-light: #956b3f;
+    --hud-wood-dark: #392619;
+
+    --hud-wood-texture:
+        repeating-linear-gradient(
+            2deg,
+            rgba(255, 220, 155, .035) 0px,
+            rgba(255, 220, 155, .035) 1px,
+            transparent 2px,
+            transparent 6px
+        ),
+        linear-gradient(
+            180deg,
+            #956b3f 0%,
+            #694325 48%,
+            #392619 100%
+        );
+}
+
+/* WOOD PANELS */
+
+.sh-authentic-hud .sh-hud-panel {
+
+    position: relative;
+
+    color: var(--hud-cream);
+
+    background: var(--hud-wood-texture);
+
+    border: 2px solid var(--hud-gold);
+
+    border-radius: 15px;
+
+    box-shadow:
+        inset 0 0 0 2px rgba(255, 220, 160, .10),
+        inset 0 2px 1px rgba(255, 230, 180, .25),
+        0 3px 0 #352317,
+        0 6px 12px rgba(0, 0, 0, .30);
+
+    text-shadow:
+        0 1px 2px rgba(0, 0, 0, .65);
+}
+
+/* PLAYER PANEL */
+
+.sh-authentic-hud .sh-player-hud {
+
+    position: absolute;
+
+    min-width: 220px;
+
+    gap: 12px;
+
+    padding: 9px 14px 9px 10px;
+
+    border-radius: 20px;
+}
+
+.sh-authentic-hud .sh-player-name {
+
+    color: #fff2d2;
+
+    font-size: 15px;
+
+    font-weight: 700;
+}
+
+/* LEVEL MEDALLION */
+
+.sh-authentic-hud .sh-level {
+
+    position: relative;
+
+    width: 54px;
+    height: 54px;
+
+    border: 3px solid #f4d58e;
+
+    border-radius: 50%;
+
+    background:
+        radial-gradient(
+            circle at 32% 25%,
+            #cfa85c,
+            #a67532 50%,
+            #70461e 100%
+        );
+
+    box-shadow:
+        0 0 0 2px #b48842,
+        0 3px 5px rgba(0, 0, 0, .35),
+        inset 0 0 0 2px #e4b967;
+
+    color: #fff5d6;
+
+    font-size: 25px;
+
+    font-weight: 800;
+
+    font-variant-numeric: tabular-nums;
+}
+
+/* EXPERIENCE BAR */
+
+.sh-authentic-hud .sh-exp-track {
+
+    height: 15px;
+
+    background: #211a11;
+
+    border: 1px solid #c9a16b;
+
+    border-radius: 10px;
+
+    box-shadow:
+        inset 0 2px 3px rgba(0, 0, 0, .5);
+}
+
+.sh-authentic-hud .sh-exp-fill {
+
+    background:
+        linear-gradient(
+            180deg,
+            #b5d87a 0%,
+            #87b64b 50%,
+            #527c30 100%
+        );
+
+    box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, .3);
+
+    transition: width 250ms ease;
+}
+
+.sh-authentic-hud .sh-exp-text {
+
+    color: #f6dfb4;
+
+    font-size: 11px;
+
+    font-weight: 600;
+
+    font-variant-numeric: tabular-nums;
+}
+
+/* CURRENCIES */
+
+.sh-authentic-hud .sh-currency {
+
+    min-width: 108px;
+
+    min-height: 46px;
+
+    padding: 5px 12px;
+
+    gap: 8px;
+
+    font-size: 17px;
+
+    font-weight: 700;
+}
+
+.sh-authentic-hud .sh-coin-icon,
+.sh-authentic-hud .sh-gem-icon {
+
+    display: grid;
+
+    place-items: center;
+
+    width: 31px;
+    height: 31px;
+
+    border: 0;
+
+    border-radius: 0;
+
+    background: none;
+
+    clip-path: none;
+}
+
+/* SVG ARTWORK */
+
+.sh-authentic-hud .sh-art-icon {
+
+    display: block;
+
+    width: 100%;
+    height: 100%;
+
+    overflow: visible;
+
+    pointer-events: none;
+
+    filter:
+        drop-shadow(
+            0 2px 1px rgba(0, 0, 0, .25)
+        );
+}
+
+/* GAME MENU BUTTONS */
+
+.sh-authentic-hud .sh-game-button {
+
+    min-width: 70px;
+
+    min-height: 76px;
+
+    padding: 7px 9px;
+
+    gap: 3px;
+
+    border-radius: 15px;
+
+    transition:
+        transform 120ms ease,
+        filter 120ms ease;
+}
+
+.sh-authentic-hud .sh-button-icon {
+
+    display: grid;
+
+    place-items: center;
+
+    width: 42px;
+    height: 42px;
+
+    flex-shrink: 0;
+}
+
+.sh-authentic-hud .sh-button-label {
+
+    color: #fff2d2;
+
+    font-size: 12px;
+
+    font-weight: 700;
+
+    white-space: nowrap;
+}
+
+.sh-authentic-hud .sh-bottom-nav {
+
+    gap: 10px;
+}
+
+.sh-authentic-hud .sh-bottom-nav
+.sh-game-button {
+
+    min-width: 84px;
+}
+
+.sh-authentic-hud .sh-game-button:active {
+
+    transform: translateY(2px) scale(.96);
+
+    filter: brightness(1.15);
+
+    box-shadow:
+        inset 0 1px 3px rgba(0, 0, 0, .35),
+        0 1px 0 #352317;
+}
+
+@media (hover: hover) {
+
+    .sh-authentic-hud .sh-game-button:hover {
+
+        filter: brightness(1.12);
+    }
+}
+
+/* COMPACT LANDSCAPE */
+
+@media (max-height: 500px) {
+
+    .sh-authentic-hud .sh-player-hud {
+
+        min-width: 180px;
+
+        gap: 8px;
+
+        padding: 5px 10px;
+    }
+
+    .sh-authentic-hud .sh-level {
+
+        width: 40px;
+        height: 40px;
+
+        font-size: 19px;
+    }
+
+    .sh-authentic-hud .sh-player-name {
+
+        font-size: 12px;
+    }
+
+    .sh-authentic-hud .sh-exp-track {
+
+        height: 11px;
+    }
+
+    .sh-authentic-hud .sh-exp-text {
+
+        font-size: 9px;
+    }
+
+    .sh-authentic-hud .sh-game-button {
+
+        min-width: 52px;
+        min-height: 54px;
+
+        padding: 4px 6px;
+    }
+
+    .sh-authentic-hud .sh-button-icon {
+
+        width: 29px;
+        height: 29px;
+    }
+
+    .sh-authentic-hud .sh-button-label {
+
+        font-size: 10px;
+    }
+
+    .sh-authentic-hud .sh-bottom-nav {
+
+        gap: 6px;
+    }
+
+    .sh-authentic-hud .sh-bottom-nav
+    .sh-game-button {
+
+        min-width: 62px;
+    }
+
+    .sh-authentic-hud .sh-currency {
+
+        min-width: 84px;
+        min-height: 36px;
+
+        font-size: 14px;
+    }
+
+    .sh-authentic-hud .sh-coin-icon,
+    .sh-authentic-hud .sh-gem-icon {
+
+        width: 24px;
+        height: 24px;
+    }
+}
+
+/* PORTRAIT FALLBACK */
+
+@media (orientation: portrait) {
+
+    .sh-authentic-hud .sh-player-hud {
+
+        min-width: 0;
+
+        max-width: 46%;
+
+        gap: 6px;
+
+        padding: 6px;
+    }
+
+    .sh-authentic-hud .sh-level {
+
+        width: 34px;
+        height: 34px;
+
+        font-size: 16px;
+    }
+
+    .sh-authentic-hud .sh-player-name {
+
+        font-size: 11px;
+    }
+
+    .sh-authentic-hud .sh-currency {
+
+        min-width: 60px;
+        min-height: 36px;
+
+        gap: 4px;
+
+        padding: 4px 6px;
+
+        font-size: 13px;
+    }
+
+    .sh-authentic-hud .sh-coin-icon,
+    .sh-authentic-hud .sh-gem-icon {
+
+        width: 21px;
+        height: 21px;
+    }
+
+    .sh-authentic-hud .sh-bottom-nav {
+
+        gap: 4px;
+
+        max-width: 96%;
+    }
+
+    .sh-authentic-hud .sh-bottom-nav
+    .sh-game-button {
+
+        min-width: 0;
+
+        padding: 4px 6px;
+    }
+
+    .sh-authentic-hud .sh-button-icon {
+
+        width: 28px;
+        height: 28px;
+    }
+
+    .sh-authentic-hud .sh-button-label {
+
+        font-size: 10px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .sh-authentic-hud .sh-game-button,
+    .sh-authentic-hud .sh-exp-fill {
+
+        transition: none;
+    }
+}
