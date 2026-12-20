@@ -1,5 +1,4 @@
-
-/** Siam Harvest 3D - Real Farm Scene 1.0.0 (11H-04.05) */
+/** Siam Harvest 3D - Real Farm Scene 1.1.0 (11H-04.06-A) */
 import { authUI } from './auth-ui.js';
 import { gameState } from '../core/game-state.js';
 import { gameLayout } from './game-layout.js';
@@ -7,7 +6,6 @@ import { playerDataBinding } from './player-data-binding.js';
 
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.module.js';
 const THREE_FALLBACK = 'https://unpkg.com/three@0.128.0/build/three.module.js';
-
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const int = (v, min, max) => Number.isSafeInteger(v) && v >= min && v <= max;
 
@@ -27,11 +25,13 @@ export function normalizeFarmScene(snapshot) {
     const W = snapshot?.farm?.gridWidth;
     const D = snapshot?.farm?.gridDepth;
 
-    if (!int(W, 1, 256) ||
+    if (
+        !int(W, 1, 256) ||
         !int(D, 1, 256) ||
         !Array.isArray(snapshot.plots) ||
         !Array.isArray(snapshot.buildings) ||
-        snapshot.plots.length + snapshot.buildings.length > 1024) {
+        snapshot.plots.length + snapshot.buildings.length > 1024
+    ) {
         throw new Error('INVALID_FARM_SCENE_DATA');
     }
 
@@ -41,12 +41,14 @@ export function normalizeFarmScene(snapshot) {
     function placement(row, kind, index) {
         const { x, z, width, depth } = row;
 
-        if (!int(x, 0, W - 1) ||
+        if (
+            !int(x, 0, W - 1) ||
             !int(z, 0, D - 1) ||
             !int(width, 1, W) ||
             !int(depth, 1, D) ||
             x + width > W ||
-            z + depth > D) {
+            z + depth > D
+        ) {
             throw new Error('FARM_OBJECT_OUT_OF_BOUNDS');
         }
 
@@ -63,35 +65,54 @@ export function normalizeFarmScene(snapshot) {
         }
 
         const p = {
-            kind, index, x, z, width, depth,
+            kind,
+            index,
+            x,
+            z,
+            width,
+            depth,
             cx: x + width / 2,
             cz: z + depth / 2
         };
 
         if (kind === 'building') {
             const {
-                baseWidth, baseDepth, rotation,
-                buildingCode, modelKey, status
+                baseWidth,
+                baseDepth,
+                rotation,
+                buildingCode,
+                modelKey,
+                status
             } = row;
 
-            if (!int(baseWidth, 1, 256) ||
+            if (
+                !int(baseWidth, 1, 256) ||
                 !int(baseDepth, 1, 256) ||
                 ![0, 90, 180, 270].includes(rotation) ||
                 width !== (rotation % 180 ? baseDepth : baseWidth) ||
-                depth !== (rotation % 180 ? baseWidth : baseDepth)) {
+                depth !== (rotation % 180 ? baseWidth : baseDepth)
+            ) {
                 throw new Error('INVALID_BUILDING_ROTATION');
             }
 
             return {
-                ...p, baseWidth, baseDepth, rotation,
-                buildingCode, modelKey, status
+                ...p,
+                baseWidth,
+                baseDepth,
+                rotation,
+                buildingCode,
+                modelKey,
+                status
             };
         }
 
         const growth = row.growthPercent;
 
-        if (!Number.isFinite(growth) ||
-            growth < 0 || growth > 100) {
+        if (
+            !Number.isFinite(growth) ||
+            growth < 0 ||
+            growth > 100
+        ) {
             throw new Error('INVALID_CROP_GROWTH');
         }
 
@@ -105,28 +126,34 @@ export function normalizeFarmScene(snapshot) {
         };
     }
 
-    snapshot.plots.forEach(
-        (row, i) => objects.push(placement(row, 'plot', i))
+    snapshot.plots.forEach((row, i) =>
+        objects.push(placement(row, 'plot', i))
     );
 
-    snapshot.buildings.forEach(
-        (row, i) => objects.push(placement(row, 'building', i))
+    snapshot.buildings.forEach((row, i) =>
+        objects.push(placement(row, 'building', i))
     );
 
     const minX = objects.length
-        ? Math.min(...objects.map(p => p.x)) : 0;
+        ? Math.min(...objects.map(p => p.x))
+        : 0;
 
     const maxX = objects.length
-        ? Math.max(...objects.map(p => p.x + p.width)) : W;
+        ? Math.max(...objects.map(p => p.x + p.width))
+        : W;
 
     const minZ = objects.length
-        ? Math.min(...objects.map(p => p.z)) : 0;
+        ? Math.min(...objects.map(p => p.z))
+        : 0;
 
     const maxZ = objects.length
-        ? Math.max(...objects.map(p => p.z + p.depth)) : D;
+        ? Math.max(...objects.map(p => p.z + p.depth))
+        : D;
 
     return {
-        W, D, objects,
+        W,
+        D,
+        objects,
         focus: {
             x: (minX + maxX) / 2,
             z: (minZ + maxZ) / 2,
@@ -138,9 +165,10 @@ export function normalizeFarmScene(snapshot) {
     };
 }
 
-// ==========================================
-// THREE.JS FARM WORLD
-// ==========================================
+// ==================================================
+// FARM WORLD
+// ==================================================
+
 class FarmWorld {
     constructor(T, world, plan, onLost) {
         this.T = T;
@@ -149,6 +177,7 @@ class FarmWorld {
         this.onError = onLost;
 
         this.events = new AbortController();
+
         this.materials = new Set();
         this.textures = new Set();
         this.pointers = new Map();
@@ -156,6 +185,7 @@ class FarmWorld {
         this.frame = 0;
         this.frames = 0;
         this.dead = false;
+
         this.grid = null;
         this.objects = null;
 
@@ -209,13 +239,16 @@ class FarmWorld {
             world.append(this.canvas);
 
             const hemi = new T.HemisphereLight(
-                0xfff2d6, 0x536849, 1.1
+                0xfff2d6,
+                0x536849,
+                1.1
             );
 
             this.scene.add(hemi);
 
             this.sun = new T.DirectionalLight(
-                0xffead1, 2.0
+                0xffead1,
+                2.0
             );
 
             this.sun.castShadow = true;
@@ -233,7 +266,6 @@ class FarmWorld {
             this.makeMaterials();
             this.buildTerrain(plan);
             this.update(plan, true);
-
             this.controls(onLost);
 
             this.resizeObserver = new ResizeObserver(
@@ -241,6 +273,7 @@ class FarmWorld {
             );
 
             this.resizeObserver.observe(world);
+
             this.draw();
 
         } catch (error) {
@@ -257,6 +290,7 @@ class FarmWorld {
         });
 
         this.materials.add(m);
+
         return m;
     }
 
@@ -277,14 +311,17 @@ class FarmWorld {
 
         for (let y = 0; y < 128; y++) {
             for (let x = 0; x < 128; x++) {
+
                 seed = (
                     Math.imul(seed, 1664525) + 1013904223
                 ) >>> 0;
 
                 const v = clamp(
-                    219 + 14 * Math.sin(x * 0.21) *
-                    Math.cos(y * 0.17) - (seed >>> 27),
-                    145, 245
+                    219 +
+                    14 * Math.sin(x * 0.21) * Math.cos(y * 0.17) -
+                    (seed >>> 27),
+                    145,
+                    245
                 );
 
                 const n = (y * 128 + x) * 4;
@@ -309,33 +346,141 @@ class FarmWorld {
         return t;
     }
 
+    // ==============================================
+    // 11H-04.06-A
+    // THAI DAYLIGHT & LINEAR COLOR CORRECTION
+    // THREE.JS R128
+    // ==============================================
+
     makeMaterials() {
+
+        const hemi = this.scene.children.find(
+            light =>
+                light.isHemisphereLight ||
+                light.type === 'HemisphereLight'
+        );
+
+        if (!hemi || !this.sun) {
+            throw new Error('FARM_LIGHTS_NOT_READY');
+        }
+
+        this.renderer.toneMappingExposure = 0.95;
+
+        // Warm natural sunlight.
+        this.sun.intensity = 1.55;
+
+        this.sun.color
+            .setHex(0xffedcf)
+            .convertSRGBToLinear();
+
+        // Natural sky and ground illumination.
+        hemi.intensity = 0.76;
+
+        hemi.color
+            .setHex(0xe2efff)
+            .convertSRGBToLinear();
+
+        hemi.groundColor
+            .setHex(0x74624c)
+            .convertSRGBToLinear();
+
+        // Keep haze outside the playable farm.
+        this.scene.background.setHex(0x9eb8c8);
+
+        this.scene.fog.color.copy(
+            this.scene.background
+        );
+
         const tex = this.grainTexture();
 
-        this.m = {
-            grass: this.mat(0x84a957, { map: tex }),
-            outside: this.mat(0x90b071),
-            earth: this.mat(0x715033),
-            soil: this.mat(0x95613c),
-            wet: this.mat(0x563b2d),
-            ridge: this.mat(0xb6824e),
-            wood: this.mat(0x86502e),
-            lightWood: this.mat(0xc19a61),
-            darkWood: this.mat(0x533521),
-            window: this.mat(0x303e36),
-            roof: this.mat(0xb05d36),
-            roofDark: this.mat(0x78462f),
-            metal: this.mat(0x87918b, { metalness: 0.22 }),
-            stone: this.mat(0xa79b81),
-            leaf: this.mat(0x547d3c),
-            lightLeaf: this.mat(0x80a74c),
-            crop: this.mat(0x6ca849),
-            water: this.mat(0x629d9b, { roughness: 0.33 })
+        // Linear material colors with sRGB output.
+        // Grain texture already has sRGB encoding.
+        const color = (hex, options = {}) => {
+            const m = this.mat(hex, options);
+
+            m.color.convertSRGBToLinear();
+
+            return m;
         };
+
+        this.m = {
+            grass: color(0x76964f, {
+                map: tex
+            }),
+
+            outside: color(0x7f9f5b),
+
+            earth: color(0x79502d),
+
+            soil: color(0x9b6539),
+
+            wet: color(0x65432e),
+
+            ridge: color(0xb7854d),
+
+            wood: color(0x996338),
+
+            lightWood: color(0xc29a65),
+
+            darkWood: color(0x594027),
+
+            window: color(0x344846),
+
+            roof: color(0xa9482d),
+
+            roofDark: color(0x783c27),
+
+            metal: color(0x87918b, {
+                metalness: 0.22
+            }),
+
+            stone: color(0x9b907c),
+
+            leaf: color(0x4b792f),
+
+            lightLeaf: color(0x74a449),
+
+            crop: color(0x609b3a),
+
+            water: color(0x4b969a, {
+                roughness: 0.33
+            })
+        };
+
+        this.canvas.dataset.lightingProfile =
+            'THAI_DAYLIGHT_V1';
     }
 
+    configureFarmFog(plan) {
+
+        const diagonal = Math.hypot(
+            plan.W,
+            plan.D
+        );
+
+        const cameraDistance = Math.max(
+            45,
+            diagonal * 1.5
+        );
+
+        this.scene.fog.near = Math.max(
+            90,
+            cameraDistance + diagonal * 0.65 + 6
+        );
+
+        this.scene.fog.far =
+            this.scene.fog.near + 100;
+    }
+
+    // ==============================================
+    // GEOMETRY HELPERS
+    // ==============================================
+
     mesh(g, geometry, material, x = 0, y = 0, z = 0, cast = true) {
-        const mesh = new this.T.Mesh(geometry, material);
+        const mesh = new this.T.Mesh(
+            geometry,
+            material
+        );
 
         mesh.position.set(x, y, z);
         mesh.castShadow = cast;
@@ -350,7 +495,11 @@ class FarmWorld {
         return this.mesh(
             g,
             new this.T.BoxGeometry(w, h, d),
-            m, x, y, z, cast
+            m,
+            x,
+            y,
+            z,
+            cast
         );
     }
 
@@ -358,7 +507,10 @@ class FarmWorld {
         return this.mesh(
             g,
             new this.T.CylinderGeometry(r1, r2, h, n),
-            m, x, y, z
+            m,
+            x,
+            y,
+            z
         );
     }
 
@@ -366,7 +518,10 @@ class FarmWorld {
         const obj = this.mesh(
             g,
             new this.T.SphereGeometry(r, 12, 8),
-            m, x, y, z
+            m,
+            x,
+            y,
+            z
         );
 
         obj.scale.set(sx, sy, sz);
@@ -375,6 +530,7 @@ class FarmWorld {
     }
 
     tree(g, x, z, scale = 1) {
+
         const t = new this.T.Group();
 
         t.position.set(x, 0, z);
@@ -384,71 +540,126 @@ class FarmWorld {
 
         this.cylinder(
             t, 0.11, 0.2, 2.2,
-            this.m.darkWood, 0, 1.1, 0, 8
+            this.m.darkWood,
+            0, 1.1, 0, 8
         );
 
         this.sphere(
-            t, 1.35, this.m.leaf,
-            -0.38, 2.5, 0, 1, 0.86, 1
+            t, 1.35,
+            this.m.leaf,
+            -0.38, 2.5, 0,
+            1, 0.86, 1
         );
 
         this.sphere(
-            t, 1.18, this.m.lightLeaf,
-            0.55, 2.8, 0.18, 1, 0.91, 1
+            t, 1.18,
+            this.m.lightLeaf,
+            0.55, 2.8, 0.18,
+            1, 0.91, 1
         );
 
         this.sphere(
-            t, 0.95, this.m.leaf,
+            t, 0.95,
+            this.m.leaf,
             0, 3.45, -0.2
         );
     }
 
     clearGroup(g) {
+
         if (!g) return;
 
-        g.traverse(node => node.geometry?.dispose());
+        g.traverse(node =>
+            node.geometry?.dispose()
+        );
+
         g.parent?.remove(g);
+
         g.clear();
     }
 
-    // ==========================================
-    // TERRAIN & DECORATIVE LANDSCAPE
-    // ==========================================
+    // ==============================================
+    // FARM TERRAIN
+    // ==============================================
+
     buildTerrain(plan) {
+
+        this.configureFarmFog(plan);
+
         this.clearGroup(this.grid);
 
         this.grid = new this.T.Group();
+
         this.scene.add(this.grid);
 
         const { W, D } = plan;
         const g = this.grid;
 
         this.box(
-            g, W + 100, 0.2, D + 100,
-            this.m.outside, W / 2, -0.30, D / 2, false
+            g,
+            W + 100,
+            0.2,
+            D + 100,
+            this.m.outside,
+            W / 2,
+            -0.30,
+            D / 2,
+            false
         );
 
         this.ground = this.box(
-            g, W, 0.24, D,
-            this.m.grass, W / 2, -0.12, D / 2, false
+            g,
+            W,
+            0.24,
+            D,
+            this.m.grass,
+            W / 2,
+            -0.12,
+            D / 2,
+            false
         );
 
-        // Decorative trees outside the playable farm grid.
-        for (let i = 0; i < Math.min(12, Math.ceil(W / 3)); i++) {
-            const x = 1 + i * (W - 2) /
-                Math.max(1, Math.min(11, Math.ceil(W / 3) - 1));
+        // Decorative trees outside the playable grid.
+        for (
+            let i = 0;
+            i < Math.min(12, Math.ceil(W / 3));
+            i++
+        ) {
+
+            const x =
+                1 + i * (W - 2) /
+                Math.max(
+                    1,
+                    Math.min(11, Math.ceil(W / 3) - 1)
+                );
 
             this.tree(
-                g, x, -2.6,
+                g,
+                x,
+                -2.6,
                 0.85 + (i % 3) * 0.15
             );
         }
 
-        for (let i = 0; i < Math.min(8, Math.ceil(D / 4)); i++) {
-            const z = 2 + i * (D - 4) /
-                Math.max(1, Math.min(7, Math.ceil(D / 4) - 1));
+        for (
+            let i = 0;
+            i < Math.min(8, Math.ceil(D / 4));
+            i++
+        ) {
 
-            this.tree(g, -3, z, 0.9 + (i % 2) * 0.2);
+            const z =
+                2 + i * (D - 4) /
+                Math.max(
+                    1,
+                    Math.min(7, Math.ceil(D / 4) - 1)
+                );
+
+            this.tree(
+                g,
+                -3,
+                z,
+                0.9 + (i % 2) * 0.2
+            );
 
             if (i % 2 === 0) {
                 this.tree(g, W + 3, z, 1);
@@ -456,15 +667,25 @@ class FarmWorld {
         }
 
         const pond = this.cylinder(
-            g, 1, 1, 0.06,
+            g,
+            1,
+            1,
+            0.06,
             this.m.water,
-            -6, -0.16, Math.min(D / 2, 9), 40
+            -6,
+            -0.16,
+            Math.min(D / 2, 9),
+            40
         );
 
         pond.scale.set(2.6, 1, 4.2);
 
         const r = Math.hypot(W, D) / 2 + 5;
-        const lightHeight = Math.max(38, r * 1.2);
+
+        const lightHeight = Math.max(
+            38,
+            r * 1.2
+        );
 
         this.sun.position.set(
             W / 2 - lightHeight * 0.58,
@@ -472,7 +693,11 @@ class FarmWorld {
             D / 2 + lightHeight * 0.47
         );
 
-        this.sun.target.position.set(W / 2, 0, D / 2);
+        this.sun.target.position.set(
+            W / 2,
+            0,
+            D / 2
+        );
 
         Object.assign(this.sun.shadow.camera, {
             left: -r,
@@ -486,7 +711,12 @@ class FarmWorld {
         this.sun.shadow.camera.updateProjectionMatrix();
     }
 
+    // ==============================================
+    // BUILDING MODELS
+    // ==============================================
+
     roof(g, w, d, y, rise) {
+
         const shape = new this.T.Shape();
 
         shape.moveTo(-w / 2, 0);
@@ -500,7 +730,10 @@ class FarmWorld {
                 depth: d,
                 bevelEnabled: false
             }),
-            this.m.wood, 0, y, -d / 2
+            this.m.wood,
+            0,
+            y,
+            -d / 2
         );
 
         const angle = Math.atan2(rise, w / 2);
@@ -520,43 +753,49 @@ class FarmWorld {
 
         this.box(
             g, 0.12, 0.14, d + 0.18,
-            this.m.roofDark, 0, y + rise, 0
+            this.m.roofDark,
+            0, y + rise, 0
         );
 
         for (const sign of [-1, 1]) {
             for (let i = 1; i < 5; i++) {
+
                 const x = sign * w * i / 10;
 
                 this.box(
                     g, 0.045, 0.05, d + 0.08,
                     this.m.roofDark,
-                    x, y + rise * (1 - i / 5) + 0.055, 0
+                    x,
+                    y + rise * (1 - i / 5) + 0.055,
+                    0
                 );
             }
         }
     }
 
-    // ==========================================
-    // AUTHENTIC THAI FARM BUILDINGS
-    // ==========================================
     thaiHouse(g, w, d) {
+
         const bw = w * 0.76;
         const bd = d * 0.61;
+
         const floor = 0.86;
         const h = 1.42;
 
         for (const x of [-bw * 0.39, bw * 0.39]) {
             for (const z of [-bd * 0.35, bd * 0.35]) {
+
                 this.box(
                     g, 0.16, floor, 0.16,
-                    this.m.darkWood, x, floor / 2, z
+                    this.m.darkWood,
+                    x, floor / 2, z
                 );
             }
         }
 
         this.box(
             g, w * 0.86, 0.18, d * 0.76,
-            this.m.lightWood, 0, floor, 0
+            this.m.lightWood,
+            0, floor, 0
         );
 
         this.box(
@@ -570,138 +809,177 @@ class FarmWorld {
         this.box(
             g, bw * 0.22, h * 0.84, 0.08,
             this.m.darkWood,
-            0, floor + 0.09 + h * 0.42, front + 0.045
+            0,
+            floor + 0.09 + h * 0.42,
+            front + 0.045
         );
 
         for (const side of [-1, 1]) {
+
             this.box(
                 g, bw * 0.2, 0.62, 0.08,
                 this.m.window,
                 side * bw * 0.31,
-                floor + 0.92, front + 0.045
+                floor + 0.92,
+                front + 0.045
             );
 
             this.box(
                 g, 0.06, 0.65, 0.11,
                 this.m.lightWood,
                 side * bw * 0.31,
-                floor + 0.92, front + 0.05
+                floor + 0.92,
+                front + 0.05
             );
         }
 
         for (let i = 0; i < 5; i++) {
+
             const height = (5 - i) * floor / 5;
 
             this.box(
-                g, w * 0.22, height, d * 0.055,
+                g,
+                w * 0.22,
+                height,
+                d * 0.055,
                 this.m.lightWood,
-                0, height / 2, d * (0.25 + i * 0.045)
+                0,
+                height / 2,
+                d * (0.25 + i * 0.045)
             );
         }
 
         this.roof(
-            g, w * 0.95, d * 0.79,
-            floor + 0.09 + h, h * 0.9
+            g,
+            w * 0.95,
+            d * 0.79,
+            floor + 0.09 + h,
+            h * 0.9
         );
 
         this.box(
             g, 0.19, 0.32, 0.10,
             this.m.roofDark,
-            0, floor + 0.09 + h + h * 0.9 + 0.12,
+            0,
+            floor + 0.09 + h + h * 0.9 + 0.12,
             -d * 0.395
         );
     }
 
     barn(g, w, d) {
+
         const bw = w * 0.79;
         const bd = d * 0.77;
         const h = 1.85;
 
         this.box(
             g, w * 0.9, 0.18, d * 0.88,
-            this.m.stone, 0, 0.09, 0
+            this.m.stone,
+            0, 0.09, 0
         );
 
         this.box(
             g, bw, h, bd,
-            this.m.wood, 0, 0.18 + h / 2, 0
+            this.m.wood,
+            0, 0.18 + h / 2, 0
         );
 
         const z = bd / 2 + 0.04;
 
         this.box(
             g, bw * 0.48, h * 0.83, 0.08,
-            this.m.darkWood, 0, 0.18 + h * 0.415, z
+            this.m.darkWood,
+            0, 0.18 + h * 0.415, z
         );
 
         for (let i = -2; i <= 2; i++) {
+
             this.box(
                 g, 0.045, h * 0.8, 0.065,
                 this.m.lightWood,
-                i * bw * 0.09, 0.18 + h * 0.415, z + 0.04
+                i * bw * 0.09,
+                0.18 + h * 0.415,
+                z + 0.04
             );
         }
 
         this.box(
             g, bw * 0.48, 0.07, 0.09,
             this.m.lightWood,
-            0, 0.18 + h * 0.41, z + 0.04
+            0,
+            0.18 + h * 0.41,
+            z + 0.04
         );
 
         for (const x of [-bw * 0.35, bw * 0.35]) {
+
             this.box(
                 g, 0.34, 0.4, 0.09,
-                this.m.window, x, 1.38, z
+                this.m.window,
+                x, 1.38, z
             );
         }
 
         this.roof(
-            g, w * 0.94, d * 0.92, 0.18 + h, 0.82
+            g,
+            w * 0.94,
+            d * 0.92,
+            0.18 + h,
+            0.82
         );
     }
 
     silo(g, w, d) {
+
         const r = Math.min(w, d) * 0.38;
         const h = 2.1;
 
         this.cylinder(
             g, r * 1.12, r * 1.12, 0.19,
-            this.m.stone, 0, 0.095, 0
+            this.m.stone,
+            0, 0.095, 0
         );
 
         this.cylinder(
             g, r, r, h,
-            this.m.lightWood, 0, 0.19 + h / 2, 0, 22
+            this.m.lightWood,
+            0, 0.19 + h / 2, 0,
+            22
         );
 
         for (const y of [0.35, 1.15, 2.05]) {
+
             this.cylinder(
                 g, r * 1.035, r * 1.035, 0.075,
-                this.m.darkWood, 0, y, 0, 22
+                this.m.darkWood,
+                0, y, 0,
+                22
             );
         }
 
         this.cylinder(
             g, 0, r * 1.18, 0.95,
-            this.m.roof, 0, 0.19 + h + 0.475, 0, 24
+            this.m.roof,
+            0, 0.19 + h + 0.475, 0,
+            24
         );
 
         this.box(
             g, r * 0.6, 0.6, 0.08,
-            this.m.darkWood, 0, 0.54, r + 0.04
+            this.m.darkWood,
+            0, 0.54, r + 0.04
         );
     }
 
-    // ==========================================
-    // REAL FARM PLOTS
-    // ==========================================
     plot(g, p) {
+
         const w = p.width * 0.93;
         const d = p.depth * 0.93;
 
         this.box(
             g, w, 0.13, d,
-            this.m.earth, 0, 0.065, 0
+            this.m.earth,
+            0, 0.065, 0
         );
 
         this.box(
@@ -711,30 +989,42 @@ class FarmWorld {
         );
 
         for (let i = -1; i <= 1; i++) {
+
             this.box(
-                g, w * 0.13, 0.035, d * 0.84,
+                g,
+                w * 0.13,
+                0.035,
+                d * 0.84,
                 p.watered ? this.m.soil : this.m.ridge,
-                i * w * 0.25, 0.213, 0
+                i * w * 0.25,
+                0.213,
+                0
             );
         }
 
         if (p.status !== 'empty' && p.cropCode) {
+
             const height = 0.14 + 0.46 * p.growth / 100;
 
             for (let a = -1; a <= 1; a++) {
                 for (let b = -1; b <= 1; b++) {
+
                     const x = a * w * 0.25;
                     const z = b * d * 0.25;
 
                     this.cylinder(
                         g, 0, 0.09, height,
                         this.m.crop,
-                        x, 0.23 + height / 2, z, 6
+                        x, 0.23 + height / 2, z,
+                        6
                     );
 
                     this.sphere(
-                        g, 0.11, this.m.lightLeaf,
-                        x, 0.22 + height * 0.66, z,
+                        g, 0.11,
+                        this.m.lightLeaf,
+                        x,
+                        0.22 + height * 0.66,
+                        z,
                         1.2, 0.65, 1
                     );
                 }
@@ -742,7 +1032,12 @@ class FarmWorld {
         }
     }
 
+    // ==============================================
+    // SCENE UPDATE
+    // ==============================================
+
     update(plan, first = false) {
+
         const geometryChanged =
             plan.W !== this.plan.W ||
             plan.D !== this.plan.D;
@@ -754,22 +1049,29 @@ class FarmWorld {
         const key = JSON.stringify(plan.objects);
 
         if (key !== this.objectKey || geometryChanged) {
+
             this.clearGroup(this.objects);
 
             this.objects = new this.T.Group();
+
             this.scene.add(this.objects);
 
             for (const p of plan.objects) {
+
                 const g = new this.T.Group();
 
                 g.position.set(p.cx, 0, p.cz);
+
                 g.userData.placement = { ...p };
 
                 this.objects.add(g);
 
                 if (p.kind === 'plot') {
+
                     this.plot(g, p);
+
                 } else {
+
                     g.rotation.y = -p.rotation * Math.PI / 180;
 
                     const w = p.baseWidth;
@@ -800,10 +1102,12 @@ class FarmWorld {
         this.draw();
     }
 
-    // ==========================================
-    // ISOMETRIC CAMERA CONTROLLER
-    // ==========================================
+    // ==============================================
+    // CAMERA CONTROLS
+    // ==============================================
+
     reset() {
+
         const f = this.plan.focus;
 
         this.orbit = {
@@ -818,52 +1122,58 @@ class FarmWorld {
     }
 
     rotate(degrees) {
+
         this.orbit.azimuth += degrees * Math.PI / 180;
+
         this.draw();
     }
 
     zoom(factor) {
-        const max = Math.hypot(
-            this.plan.W, this.plan.D
-        ) * 1.55;
+
+        const max =
+            Math.hypot(this.plan.W, this.plan.D) * 1.55;
 
         this.orbit.span = clamp(
             this.orbit.span * factor,
-            5, Math.max(10, max)
+            5,
+            Math.max(10, max)
         );
 
         this.draw();
     }
 
     pan(dx, dy) {
+
         const o = this.orbit;
 
         const h = Math.max(
-            1, this.world.clientHeight
+            1,
+            this.world.clientHeight
         );
 
         const s = o.span / h;
 
         o.x = clamp(
-            o.x + (
-                -dx * Math.cos(o.azimuth) -
-                dy * Math.sin(o.azimuth)
-            ) * s,
-            -2, this.plan.W + 2
+            o.x +
+            (-dx * Math.cos(o.azimuth) -
+             dy * Math.sin(o.azimuth)) * s,
+            -2,
+            this.plan.W + 2
         );
 
         o.z = clamp(
-            o.z + (
-                dx * Math.sin(o.azimuth) -
-                dy * Math.cos(o.azimuth)
-            ) * s,
-            -2, this.plan.D + 2
+            o.z +
+            (dx * Math.sin(o.azimuth) -
+             dy * Math.cos(o.azimuth)) * s,
+            -2,
+            this.plan.D + 2
         );
 
         this.draw();
     }
 
     controls(onLost) {
+
         const c = this.canvas;
         const signal = this.events.signal;
 
@@ -872,16 +1182,22 @@ class FarmWorld {
         };
 
         c.addEventListener('pointerdown', e => {
+
             this.pointers.set(e.pointerId, {
                 x: e.clientX,
                 y: e.clientY
             });
 
             c.setPointerCapture(e.pointerId);
-            c.focus({ preventScroll: true });
+
+            c.focus({
+                preventScroll: true
+            });
+
         }, { signal });
 
         c.addEventListener('pointermove', e => {
+
             const prev = this.pointers.get(e.pointerId);
 
             if (!prev) return;
@@ -898,6 +1214,7 @@ class FarmWorld {
             this.pointers.set(e.pointerId, next);
 
             if (other) {
+
                 const a = Math.hypot(
                     prev.x - other.x,
                     prev.y - other.y
@@ -918,31 +1235,42 @@ class FarmWorld {
                 );
 
             } else if (e.shiftKey || (e.buttons & 2)) {
+
                 this.pan(
                     next.x - prev.x,
                     next.y - prev.y
                 );
 
             } else {
+
                 this.orbit.azimuth -=
                     (next.x - prev.x) * 0.008;
 
                 this.orbit.elevation = clamp(
                     this.orbit.elevation +
                     (next.y - prev.y) * 0.006,
-                    0.48, 1.28
+                    0.48,
+                    1.28
                 );
 
                 this.draw();
             }
+
         }, { signal });
 
-        for (const event of [
-            'pointerup',
-            'pointercancel',
-            'lostpointercapture'
-        ]) {
-            c.addEventListener(event, end, { signal });
+        for (
+            const event of [
+                'pointerup',
+                'pointercancel',
+                'lostpointercapture'
+            ]
+        ) {
+
+            c.addEventListener(
+                event,
+                end,
+                { signal }
+            );
         }
 
         c.addEventListener(
@@ -952,6 +1280,7 @@ class FarmWorld {
         );
 
         c.addEventListener('wheel', e => {
+
             e.preventDefault();
 
             this.zoom(
@@ -959,9 +1288,14 @@ class FarmWorld {
                     clamp(e.deltaY, -250, 250) * 0.0018
                 )
             );
-        }, { signal, passive: false });
+
+        }, {
+            signal,
+            passive: false
+        });
 
         c.addEventListener('keydown', e => {
+
             if (e.key === 'ArrowLeft') {
                 this.rotate(-10);
             } else if (e.key === 'ArrowRight') {
@@ -977,24 +1311,30 @@ class FarmWorld {
             }
 
             e.preventDefault();
+
         }, { signal });
 
         c.addEventListener('webglcontextlost', e => {
+
             e.preventDefault();
 
             if (!this.dead) {
                 onLost('WEBGL_CONTEXT_LOST');
             }
+
         }, { signal });
     }
 
-    // ==========================================
-    // ON-DEMAND RENDERING
-    // ==========================================
+    // ==============================================
+    // RENDERING
+    // ==============================================
+
     draw() {
+
         if (this.dead || this.frame) return;
 
         this.frame = requestAnimationFrame(() => {
+
             this.frame = 0;
 
             if (this.dead) return;
@@ -1005,13 +1345,16 @@ class FarmWorld {
             if (w < 2 || h < 2) return;
 
             if (w !== this.w || h !== this.h) {
+
                 this.renderer.setSize(w, h, false);
+
                 this.w = w;
                 this.h = h;
             }
 
             const o = this.orbit;
             const a = w / h;
+
             const half = o.span / 2 / Math.min(1, a);
 
             Object.assign(this.camera, {
@@ -1029,26 +1372,40 @@ class FarmWorld {
             );
 
             this.camera.position.set(
-                o.x + distance *
-                    Math.cos(o.elevation) *
-                    Math.sin(o.azimuth),
+                o.x +
+                distance *
+                Math.cos(o.elevation) *
+                Math.sin(o.azimuth),
 
-                distance * Math.sin(o.elevation),
+                distance *
+                Math.sin(o.elevation),
 
-                o.z + distance *
-                    Math.cos(o.elevation) *
-                    Math.cos(o.azimuth)
+                o.z +
+                distance *
+                Math.cos(o.elevation) *
+                Math.cos(o.azimuth)
             );
 
-            this.camera.far = Math.max(250, distance * 3);
+            this.camera.far = Math.max(
+                250,
+                distance * 3
+            );
+
             this.camera.updateProjectionMatrix();
 
             this.camera.lookAt(o.x, 0, o.z);
 
             try {
-                this.renderer.render(this.scene, this.camera);
+
+                this.renderer.render(
+                    this.scene,
+                    this.camera
+                );
+
                 this.frames++;
+
             } catch {
+
                 if (!this.dead) {
                     this.onError('FARM_RENDER_FAILED');
                 }
@@ -1057,16 +1414,20 @@ class FarmWorld {
     }
 
     status() {
+
         let casters = 0;
 
         this.scene.traverse(n => {
+
             if (n.isMesh && n.castShadow) {
                 casters++;
             }
         });
 
         return {
+
             revision: this.T.REVISION,
+
             frames: this.frames,
 
             drawCalls: this.renderer.info.render.calls,
@@ -1093,7 +1454,12 @@ class FarmWorld {
         };
     }
 
+    // ==============================================
+    // GPU & RESOURCE CLEANUP
+    // ==============================================
+
     dispose() {
+
         if (this.dead) return;
 
         this.dead = true;
@@ -1103,40 +1469,56 @@ class FarmWorld {
         this.frame = 0;
 
         this.events.abort();
+
         this.resizeObserver?.disconnect();
+
         this.pointers.clear();
 
         this.clearGroup(this.objects);
         this.clearGroup(this.grid);
 
-        this.materials.forEach(m => m.dispose());
-        this.textures.forEach(t => t.dispose());
+        this.materials.forEach(
+            m => m.dispose()
+        );
+
+        this.textures.forEach(
+            t => t.dispose()
+        );
 
         this.sun?.shadow.map?.dispose();
 
         this.scene.clear();
 
         this.renderer?.dispose();
+
         this.renderer?.forceContextLoss();
 
         this.canvas?.remove();
     }
 }
 
-// ==========================================
-// AUTHENTICATION-SAFE SCENE BRIDGE
-// ==========================================
+// ==================================================
+// FARM SCENE CONTROLLER
+// READ-ONLY BRIDGE
+// NO RPC OR ADDITIONAL STATE LOAD
+// ==================================================
+
 class FarmSceneController {
+
     constructor() {
+
         this.running = false;
+
         this.context = null;
         this.view = null;
 
         this.epoch = 0;
+
         this.pending = null;
         this.queued = false;
 
         this.snapshot = null;
+
         this.status = 'STOPPED';
         this.lastError = null;
 
@@ -1145,6 +1527,7 @@ class FarmSceneController {
     }
 
     valid(context) {
+
         return Boolean(
             this.running &&
             context &&
@@ -1153,7 +1536,9 @@ class FarmSceneController {
     }
 
     clear() {
+
         this.epoch++;
+
         this.pending = null;
         this.snapshot = null;
 
@@ -1161,27 +1546,39 @@ class FarmSceneController {
         this.notice = null;
 
         if (this.view) {
+
             const old = this.view;
+
             this.view = null;
 
             try {
+
                 old.dispose();
+
                 this.disposed++;
+
             } catch {
+
                 old.canvas?.remove();
 
-                console.warn('FARM_SCENE_DISPOSE_FAILED');
+                console.warn(
+                    'FARM_SCENE_DISPOSE_FAILED'
+                );
             }
         }
 
         this.lastError = null;
+
         this.status = 'WAITING_RUNTIME';
     }
 
     changed() {
-        const context = authUI.getPlayerRuntimeContext();
+
+        const context =
+            authUI.getPlayerRuntimeContext();
 
         if (!this.valid(context)) {
+
             if (
                 this.context ||
                 this.view ||
@@ -1197,7 +1594,9 @@ class FarmSceneController {
         }
 
         if (this.context !== context) {
+
             this.clear();
+
             this.context = context;
         }
 
@@ -1205,11 +1604,13 @@ class FarmSceneController {
     }
 
     schedule() {
+
         if (!this.running || this.queued) return;
 
         this.queued = true;
 
         queueMicrotask(() => {
+
             this.queued = false;
 
             if (this.running) {
@@ -1219,19 +1620,26 @@ class FarmSceneController {
     }
 
     problem(code) {
+
         this.clear();
 
         this.lastError = code;
+
         this.status = 'ERROR';
 
-        if (!this.valid(this.context) || this.host.hidden) {
+        if (
+            !this.valid(this.context) ||
+            this.host.hidden
+        ) {
             return;
         }
 
         const node = document.createElement('button');
 
         node.type = 'button';
+
         node.textContent = 'โหลดฉาก 3D อีกครั้ง';
+
         node.title = code;
 
         Object.assign(node.style, {
@@ -1248,19 +1656,26 @@ class FarmSceneController {
         });
 
         node.addEventListener('click', () => {
+
             this.clear();
+
             this.schedule();
+
         }, { once: true });
 
         this.world.append(node);
+
         this.notice = node;
     }
 
     sync() {
+
         const context = this.context;
 
         if (!this.valid(context)) {
+
             this.changed();
+
             return;
         }
 
@@ -1271,9 +1686,15 @@ class FarmSceneController {
             snapshot.userId !== context.userId ||
             this.host.hidden
         ) {
-            if (this.view || this.pending || this.notice) {
+
+            if (
+                this.view ||
+                this.pending ||
+                this.notice
+            ) {
                 this.clear();
             }
+
             return;
         }
 
@@ -1284,16 +1705,23 @@ class FarmSceneController {
             return;
         }
 
-        if (this.view && this.snapshot === snapshot) {
+        if (
+            this.view &&
+            this.snapshot === snapshot
+        ) {
             return;
         }
 
         try {
+
             const plan = normalizeFarmScene(snapshot);
 
             if (this.view) {
+
                 this.view.update(plan);
+
                 this.snapshot = snapshot;
+
                 this.status = 'READY';
 
                 return;
@@ -1301,12 +1729,16 @@ class FarmSceneController {
 
             if (this.pending) return;
 
-            const ticket = { epoch: this.epoch };
+            const ticket = {
+                epoch: this.epoch
+            };
 
             this.pending = ticket;
+
             this.status = 'LOADING';
 
             loadThree().then(T => {
+
                 if (
                     this.pending !== ticket ||
                     ticket.epoch !== this.epoch ||
@@ -1325,44 +1757,62 @@ class FarmSceneController {
                     this.host.hidden ||
                     playerDataBinding.getStatus().status !== 'READY'
                 ) {
+
                     this.schedule();
+
                     return;
                 }
 
                 const realPlan = normalizeFarmScene(latest);
 
                 this.view = new FarmWorld(
-                    T, this.world, realPlan,
+                    T,
+                    this.world,
+                    realPlan,
                     code => {
+
                         if (this.valid(context)) {
+
                             this.problem(code);
                         }
                     }
                 );
 
                 this.snapshot = latest;
+
                 this.status = 'READY';
 
             }).catch(error => {
+
                 if (
                     ticket.epoch === this.epoch &&
                     this.valid(context)
                 ) {
+
                     this.problem(
-                        error?.message || 'THREE_LOAD_FAILED'
+                        error?.message ||
+                        'THREE_LOAD_FAILED'
                     );
                 }
             });
 
         } catch (error) {
+
             this.problem(
-                error?.message || 'FARM_SCENE_FAILED'
+                error?.message ||
+                'FARM_SCENE_FAILED'
             );
         }
     }
 
+    // ==============================================
+    // INITIALIZATION
+    // ==============================================
+
     start() {
+
         if (this.running) {
+
             return {
                 success: true,
                 code: 'FARM_SCENE_ALREADY_STARTED'
@@ -1374,6 +1824,7 @@ class FarmSceneController {
         );
 
         this.world = gameLayout.getWorldContainer();
+
         this.root = gameLayout.getElements()?.root;
 
         this.panel = document.getElementById(
@@ -1387,6 +1838,7 @@ class FarmSceneController {
             !this.panel ||
             this.world.querySelector('canvas')
         ) {
+
             return {
                 success: false,
                 code: 'FARM_SCENE_MOUNT_CONFLICT'
@@ -1394,21 +1846,32 @@ class FarmSceneController {
         }
 
         this.running = true;
+
         this.status = 'WAITING_RUNTIME';
 
         try {
-            // Preserve the old HUD fields and move the farm details
-            // away from the center of the 3D view.
-            this.panelStyle = this.panel.getAttribute('style');
 
-            const children = [...this.panel.children];
+            this.panelStyle =
+                this.panel.getAttribute('style');
+
+            const children = [
+                ...this.panel.children
+            ];
+
             const controls = children.at(-1);
 
-            if (controls?.querySelector('#sh-hud-logout')) {
-                this.details = document.createElement('details');
+            if (
+                controls?.querySelector('#sh-hud-logout')
+            ) {
 
-                const summary = document.createElement('summary');
+                this.details =
+                    document.createElement('details');
+
+                const summary =
+                    document.createElement('summary');
+
                 summary.textContent = 'ข้อมูลฟาร์ม';
+
                 summary.style.cursor = 'pointer';
 
                 this.details.append(
@@ -1432,7 +1895,9 @@ class FarmSceneController {
             });
 
             this.menu = e => {
+
                 if (e.detail?.action === 'camera') {
+
                     this.view?.reset();
                 }
             };
@@ -1466,7 +1931,8 @@ class FarmSceneController {
                 code: 'FARM_SCENE_BRIDGE_READY'
             };
 
-        } catch {
+        } catch (error) {
+
             this.stop();
 
             return {
@@ -1476,10 +1942,18 @@ class FarmSceneController {
         }
     }
 
+    // ==============================================
+    // PUBLIC STATUS API
+    // ==============================================
+
     getStatus() {
+
         return {
+
             running: this.running,
+
             status: this.status,
+
             lastError: this.lastError,
 
             active: Boolean(this.view),
@@ -1502,29 +1976,41 @@ class FarmSceneController {
     }
 
     rotate(degrees) {
+
         if (this.valid(this.context)) {
+
             this.view?.rotate(degrees);
         }
     }
 
     zoom(factor) {
+
         if (
             this.valid(this.context) &&
             Number.isFinite(factor) &&
             factor > 0
         ) {
+
             this.view?.zoom(factor);
         }
     }
 
     resetCamera() {
+
         if (this.valid(this.context)) {
+
             this.view?.reset();
         }
     }
 
+    // ==============================================
+    // STOP & CLEANUP
+    // ==============================================
+
     stop() {
+
         this.running = false;
+
         this.clear();
 
         this.context = null;
@@ -1539,11 +2025,15 @@ class FarmSceneController {
         );
 
         if (this.panel) {
+
             if (this.details) {
+
                 for (
-                    const child of
-                    [...this.details.children].slice(1)
+                    const child of [
+                        ...this.details.children
+                    ].slice(1)
                 ) {
+
                     this.panel.insertBefore(
                         child,
                         this.details
@@ -1551,12 +2041,18 @@ class FarmSceneController {
                 }
 
                 this.details.remove();
+
                 this.details = null;
             }
 
             if (this.panelStyle === null) {
+
                 this.panel.removeAttribute('style');
-            } else if (this.panelStyle !== undefined) {
+
+            } else if (
+                this.panelStyle !== undefined
+            ) {
+
                 this.panel.setAttribute(
                     'style',
                     this.panelStyle
@@ -1576,6 +2072,10 @@ class FarmSceneController {
         };
     }
 }
+
+// ==================================================
+// MODULE EXPORTS
+// ==================================================
 
 export const farmScene = new FarmSceneController();
 
