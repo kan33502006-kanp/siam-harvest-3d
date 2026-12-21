@@ -1,15 +1,15 @@
 /**
  * Siam Harvest 3D
  * Automatic Farm Startup
- * 11H-04.06-A-R1
+ * 11H-04.06-B-R1
  */
 
 import { AppBootstrap } from './core/app-bootstrap.js';
 
-const VERSION = '11H-04.06-A-R1';
+const VERSION = '11H-04.06-B-R1';
 
 const FARM_SCENE_MODULE =
-    './ui/farm-scene.js?v=11H-04.06-A-R1';
+    './ui/farm-scene.js?v=11H-04.06-B-R1';
 
 const app = new AppBootstrap();
 
@@ -18,12 +18,16 @@ let started = false;
 function publish(stage, details = {}) {
 
     window.SH3D_FARM_BOOT = Object.freeze({
+
         version: VERSION,
+
         farmModule: new URL(
             FARM_SCENE_MODULE,
             import.meta.url
         ).href,
+
         stage,
+
         ...details
     });
 
@@ -51,8 +55,11 @@ async function startApplication() {
         }
 
         const {
+
             playerDataBinding,
+
             initializePlayerDataBinding
+
         } = await import('./ui/player-data-binding.js');
 
         const binding =
@@ -66,8 +73,11 @@ async function startApplication() {
         }
 
         const {
+
             farmScene,
+
             initializeFarmScene
+
         } = await import(FARM_SCENE_MODULE);
 
         const bridge = initializeFarmScene();
@@ -83,14 +93,20 @@ async function startApplication() {
         }
 
         publish('BRIDGE_STARTED', {
+
             bridgeCode: bridge.code
         });
 
         const [
+
             { authUI },
+
             { gameState }
+
         ] = await Promise.all([
+
             import('./ui/auth-ui.js'),
+
             import('./core/game-state.js')
         ]);
 
@@ -100,13 +116,18 @@ async function startApplication() {
         let recovery = 'NOT_REQUIRED';
 
         if (
+
             context &&
+
             authUI.isPlayerRuntimeCurrent(context) &&
+
             playerDataBinding.getStatus().status === 'READY' &&
+
             !playerDataBinding.getStatus().loading
         ) {
 
-            const snapshot = gameState.getSnapshot();
+            const snapshot =
+                gameState.getSnapshot();
 
             if (
                 !snapshot ||
@@ -119,25 +140,35 @@ async function startApplication() {
                     });
 
                 recovery =
+
                     !authUI.isPlayerRuntimeCurrent(context)
+
                         ? 'CONTEXT_CHANGED'
+
                         : result?.success === true
+
                             ? 'SAFE_REFRESH_OK'
+
                             : result?.code ||
                               'SAFE_REFRESH_FAILED';
             }
         }
 
         publish('READY', {
+
             bridgeCode: bridge.code,
+
             recovery
         });
 
     } catch (error) {
 
         publish('ERROR', {
+
             code:
+
                 error?.message ||
+
                 'UNKNOWN_BOOT_ERROR'
         });
     }
@@ -146,8 +177,11 @@ async function startApplication() {
 if (document.readyState === 'loading') {
 
     document.addEventListener(
+
         'DOMContentLoaded',
+
         startApplication,
+
         { once: true }
     );
 
