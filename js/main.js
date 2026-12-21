@@ -1,12 +1,12 @@
 /**
  * Siam Harvest 3D
  * Automatic Farm Startup
- * 11H-04.06-G-R1
+ * 11H-04.06-H-R1
  */
 
 import { AppBootstrap } from './core/app-bootstrap.js';
 
-const VERSION = '11H-04.06-G-R1';
+const VERSION = '11H-04.06-H-R1';
 
 const FARM_SCENE_MODULE =
     './ui/farm-scene.js?v=11H-04.06-D-R1';
@@ -19,6 +19,9 @@ const CROP_MODULE =
 
 const WATER_MODULE =
     './ui/farm-water.js?v=11H-04.06-G-R1';
+
+const AMBIENT_MODULE =
+    './ui/farm-ambient.js?v=11H-04.06-H-R1';
 
 const app = new AppBootstrap();
 
@@ -50,13 +53,20 @@ function publish(stage, details = {}) {
             import.meta.url
         ).href,
 
+        ambientModule: new URL(
+            AMBIENT_MODULE,
+            import.meta.url
+        ).href,
+
         stage,
 
         ...details
     });
 
     console.info(
+
         'SH3D_FARM_BOOT',
+
         window.SH3D_FARM_BOOT
     );
 }
@@ -75,9 +85,7 @@ async function startApplication() {
 
         if (!app.initialized) {
 
-            throw new Error(
-                'APP_INIT_FAILED'
-            );
+            throw new Error('APP_INIT_FAILED');
         }
 
         const {
@@ -240,7 +248,7 @@ async function startApplication() {
             );
         }
 
-        // REALISTIC WATER MODULE
+        // WATER MODULE
 
         let water = {
 
@@ -286,6 +294,52 @@ async function startApplication() {
             );
         }
 
+        // AMBIENT ANIMATION MODULE
+
+        let ambient = {
+
+            success: false,
+
+            code: 'AMBIENT_IMPORT_FAILED'
+        };
+
+        try {
+
+            const {
+
+                initializeFarmAmbient
+
+            } = await import(AMBIENT_MODULE);
+
+            ambient = initializeFarmAmbient(
+
+                farmScene,
+
+                gameState,
+
+                authUI
+            );
+
+        } catch (error) {
+
+            console.error(
+
+                'SH3D_AMBIENT_IMPORT',
+
+                error
+            );
+        }
+
+        if (!ambient.success) {
+
+            console.error(
+
+                'SH3D_AMBIENT_START',
+
+                ambient.code
+            );
+        }
+
         // SAFE STATE RECOVERY
 
         const context =
@@ -318,6 +372,7 @@ async function startApplication() {
 
                 const result =
                     await playerDataBinding.refresh({
+
                         force: true
                     });
 
@@ -347,7 +402,9 @@ async function startApplication() {
 
             cropCode: crops.code,
 
-            waterCode: water.code
+            waterCode: water.code,
+
+            ambientCode: ambient.code
         });
 
     } catch (error) {
@@ -355,6 +412,7 @@ async function startApplication() {
         publish('ERROR', {
 
             code:
+
                 error?.message ||
 
                 'UNKNOWN_BOOT_ERROR'
