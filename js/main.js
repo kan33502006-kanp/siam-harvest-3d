@@ -1,15 +1,15 @@
 /**
  * Siam Harvest 3D
  * Automatic Farm Startup
- * 11H-04.06-B-R1
+ * 11H-04.06-C-R1
  */
 
 import { AppBootstrap } from './core/app-bootstrap.js';
 
-const VERSION = '11H-04.06-B-R1';
+const VERSION = '11H-04.06-C-R1';
 
 const FARM_SCENE_MODULE =
-    './ui/farm-scene.js?v=11H-04.06-B-R1';
+    './ui/farm-scene.js?v=11H-04.06-C-R1';
 
 const app = new AppBootstrap();
 
@@ -55,9 +55,7 @@ async function startApplication() {
         }
 
         const {
-
             playerDataBinding,
-
             initializePlayerDataBinding
 
         } = await import('./ui/player-data-binding.js');
@@ -73,9 +71,7 @@ async function startApplication() {
         }
 
         const {
-
             farmScene,
-
             initializeFarmScene
 
         } = await import(FARM_SCENE_MODULE);
@@ -98,9 +94,7 @@ async function startApplication() {
         });
 
         const [
-
             { authUI },
-
             { gameState }
 
         ] = await Promise.all([
@@ -150,6 +144,7 @@ async function startApplication() {
                             ? 'SAFE_REFRESH_OK'
 
                             : result?.code ||
+
                               'SAFE_REFRESH_FAILED';
             }
         }
@@ -166,9 +161,7 @@ async function startApplication() {
         publish('ERROR', {
 
             code:
-
                 error?.message ||
-
                 'UNKNOWN_BOOT_ERROR'
         });
     }
@@ -177,11 +170,8 @@ async function startApplication() {
 if (document.readyState === 'loading') {
 
     document.addEventListener(
-
         'DOMContentLoaded',
-
         startApplication,
-
         { once: true }
     );
 
