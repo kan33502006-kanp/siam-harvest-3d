@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="th">
 
@@ -35,12 +34,15 @@
         <div class="brand-icon">🌾</div>
 
         <h1>Siam Harvest 3D</h1>
+
         <h2>วิถีเกษตรไทย</h2>
 
         <div class="loading-container">
 
             <p id="loading-status" role="status">
+
                 กำลังเตรียมระบบเกม...
+
             </p>
 
             <progress id="loading-progress"
@@ -70,6 +72,7 @@
                 <div class="brand-icon">🌾</div>
 
                 <h1>Siam Harvest 3D</h1>
+
                 <p>วิถีเกษตรไทย</p>
 
             </header>
@@ -77,7 +80,9 @@
             <h2>ยินดีต้อนรับสู่ฟาร์ม</h2>
 
             <p class="subtitle">
+
                 เริ่มต้นชีวิตเกษตรกรในวิถีไทย
+
             </p>
 
             <form id="login-form">
@@ -85,7 +90,9 @@
                 <div class="form-group">
 
                     <label for="login-email">
+
                         อีเมล
+
                     </label>
 
                     <input id="login-email"
@@ -99,7 +106,9 @@
                 <div class="form-group">
 
                     <label for="login-password">
+
                         รหัสผ่าน
+
                     </label>
 
                     <input id="login-password"
@@ -148,6 +157,7 @@
                 <div class="brand-icon">🌱</div>
 
                 <h1>Siam Harvest 3D</h1>
+
                 <p>วิถีเกษตรไทย</p>
 
             </header>
@@ -159,7 +169,9 @@
                 <div class="form-group">
 
                     <label for="register-name">
+
                         ชื่อผู้เล่น
+
                     </label>
 
                     <input id="register-name"
@@ -173,7 +185,9 @@
                 <div class="form-group">
 
                     <label for="register-email">
+
                         อีเมล
+
                     </label>
 
                     <input id="register-email"
@@ -187,7 +201,9 @@
                 <div class="form-group">
 
                     <label for="register-password">
+
                         รหัสผ่าน
+
                     </label>
 
                     <input id="register-password"
@@ -202,7 +218,9 @@
                 <div class="form-group">
 
                     <label for="register-confirm-password">
+
                         ยืนยันรหัสผ่าน
+
                     </label>
 
                     <input id="register-confirm-password"
@@ -252,7 +270,9 @@
             <h2>เกิดข้อผิดพลาด</h2>
 
             <p id="error-message">
+
                 ไม่สามารถเริ่มต้นเกมได้
+
             </p>
 
             <button id="retry-button"
@@ -267,125 +287,162 @@
 
     </section>
 
-<!-- Player Dashboard -->
-<section
-    id="player-screen"
-    class="screen player-screen"
-    data-screen="player"
-    hidden
->
-    <div class="player-card">
 
-        <div class="brand">
-            <div class="brand-icon">🌾</div>
-            <h1>Siam Harvest 3D</h1>
-            <p>วิถีเกษตรไทย</p>
+    <!-- PLAYER DASHBOARD -->
+
+    <section id="player-screen"
+             class="screen player-screen"
+             data-screen="player"
+             hidden>
+
+        <div class="player-card">
+
+            <div class="brand">
+
+                <div class="brand-icon">🌾</div>
+
+                <h1>Siam Harvest 3D</h1>
+
+                <p>วิถีเกษตรไทย</p>
+
+            </div>
+
+            <div class="player-header">
+
+                <div class="player-level">
+
+                    <span>LEVEL</span>
+
+                    <strong id="player-level">—</strong>
+
+                </div>
+
+                <div>
+
+                    <h2 id="player-name">—</h2>
+
+                    <p id="player-farm-name">—</p>
+
+                </div>
+
+            </div>
+
+            <div class="player-stats">
+
+                <div class="stat-card">
+
+                    <span>🪙 Coins</span>
+
+                    <strong id="player-coins">—</strong>
+
+                </div>
+
+                <div class="stat-card">
+
+                    <span>💎 Gems</span>
+
+                    <strong id="player-gems">—</strong>
+
+                </div>
+
+                <div class="stat-card">
+
+                    <span>⭐ EXP</span>
+
+                    <strong id="player-exp">—</strong>
+
+                </div>
+
+                <div class="stat-card">
+
+                    <span>🌱 แปลงปลูก</span>
+
+                    <strong id="player-plots">—</strong>
+
+                </div>
+
+                <div class="stat-card">
+
+                    <span>📦 Barn</span>
+
+                    <strong id="player-barn">—</strong>
+
+                </div>
+
+                <div class="stat-card">
+
+                    <span>🌾 Silo</span>
+
+                    <strong id="player-silo">—</strong>
+
+                </div>
+
+            </div>
+
+            <div class="player-status">
+
+                <span>●</span>
+
+                เชื่อมต่อบัญชีสำเร็จ
+
+            </div>
+
+            <p class="development-note">
+
+                ระบบฟาร์ม 3D อยู่ระหว่างการพัฒนา
+
+            </p>
+
+            <button id="logout-button"
+                    class="btn btn-danger"
+                    type="button">
+
+                ออกจากเกม
+
+            </button>
+
+            <p class="version" data-version></p>
+
         </div>
 
-        <div class="player-header">
+    </section>
 
-            <div class="player-level">
-                <span>LEVEL</span>
-                <strong id="player-level">—</strong>
-            </div>
 
-            <div>
-                <h2 id="player-name">—</h2>
-                <p id="player-farm-name">—</p>
-            </div>
+    <!-- AUTHENTICATION RECOVERY -->
 
-        </div>
+    <section class="screen auth-screen"
+             data-screen="auth-recovery"
+             hidden>
 
-        <div class="player-stats">
+        <div class="auth-card">
 
-            <div class="stat-card">
-                <span>🪙 Coins</span>
-                <strong id="player-coins">—</strong>
-            </div>
+            <div class="brand-icon">⚠️</div>
 
-            <div class="stat-card">
-                <span>💎 Gems</span>
-                <strong id="player-gems">—</strong>
-            </div>
+            <h2>ไม่สามารถดำเนินการต่อได้</h2>
 
-            <div class="stat-card">
-                <span>⭐ EXP</span>
-                <strong id="player-exp">—</strong>
-            </div>
+            <p id="auth-recovery-message"
+               role="alert">
+            </p>
 
-            <div class="stat-card">
-                <span>🌱 แปลงปลูก</span>
-                <strong id="player-plots">—</strong>
-            </div>
+            <button id="auth-retry-button"
+                    class="btn btn-primary"
+                    type="button">
 
-            <div class="stat-card">
-                <span>📦 Barn</span>
-                <strong id="player-barn">—</strong>
-            </div>
+                ลองอีกครั้ง
 
-            <div class="stat-card">
-                <span>🌾 Silo</span>
-                <strong id="player-silo">—</strong>
-            </div>
+            </button>
+
+            <button id="auth-recovery-logout"
+                    class="btn btn-secondary"
+                    type="button">
+
+                ออกจากระบบ
+
+            </button>
 
         </div>
 
-        <div class="player-status">
-            <span>●</span>
-            เชื่อมต่อบัญชีสำเร็จ
-        </div>
-
-        <p class="development-note">
-            ระบบฟาร์ม 3D อยู่ระหว่างการพัฒนา
-        </p>
-
-        <button
-            id="logout-button"
-            class="btn btn-danger"
-            type="button"
-        >
-            ออกจากเกม
-        </button>
-
-        <p class="version" data-version></p>
-
-    </div>
-</section>
-
-<!-- Authentication Recovery -->
-<section
-    class="screen auth-screen"
-    data-screen="auth-recovery"
-    hidden
->
-    <div class="auth-card">
-
-        <div class="brand-icon">⚠️</div>
-
-        <h2>ไม่สามารถดำเนินการต่อได้</h2>
-
-        <p id="auth-recovery-message"
-           role="alert">
-        </p>
-
-        <button
-            id="auth-retry-button"
-            class="btn btn-primary"
-            type="button"
-        >
-            ลองอีกครั้ง
-        </button>
-
-        <button
-            id="auth-recovery-logout"
-            class="btn btn-secondary"
-            type="button"
-        >
-            ออกจากระบบ
-        </button>
-
-    </div>
-</section>
+    </section>
 
 
     <!-- NOTIFICATION -->
@@ -399,7 +456,7 @@
 
 </main>
 
-<script type="module" src="./js/main.js?v=11H-04.06-A-R1"></script>
+<script type="module" src="./js/main.js?v=11H-04.06-B-R1"></script>
 
 </body>
 
