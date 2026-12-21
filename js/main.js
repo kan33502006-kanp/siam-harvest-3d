@@ -1,15 +1,18 @@
 /**
  * Siam Harvest 3D
  * Automatic Farm Startup
- * 11H-04.06-D-R1
+ * 11H-04.06-E-R1
  */
 
 import { AppBootstrap } from './core/app-bootstrap.js';
 
-const VERSION = '11H-04.06-D-R1';
+const VERSION = '11H-04.06-E-R1';
 
 const FARM_SCENE_MODULE =
     './ui/farm-scene.js?v=11H-04.06-D-R1';
+
+const ENVIRONMENT_MODULE =
+    './ui/farm-environment.js?v=11H-04.06-E-R1';
 
 const app = new AppBootstrap();
 
@@ -23,6 +26,11 @@ function publish(stage, details = {}) {
 
         farmModule: new URL(
             FARM_SCENE_MODULE,
+            import.meta.url
+        ).href,
+
+        environmentModule: new URL(
+            ENVIRONMENT_MODULE,
             import.meta.url
         ).href,
 
@@ -104,6 +112,39 @@ async function startApplication() {
             import('./core/game-state.js')
         ]);
 
+        let environment = {
+            success: false,
+            code: 'ENVIRONMENT_IMPORT_FAILED'
+        };
+
+        try {
+
+            const { initializeFarmEnvironment } =
+                await import(ENVIRONMENT_MODULE);
+
+            environment =
+                initializeFarmEnvironment(
+                    farmScene,
+                    gameState,
+                    authUI
+                );
+
+        } catch (error) {
+
+            console.error(
+                'SH3D_ENVIRONMENT_IMPORT',
+                error
+            );
+        }
+
+        if (!environment.success) {
+
+            console.error(
+                'SH3D_ENVIRONMENT_START',
+                environment.code
+            );
+        }
+
         const context =
             authUI.getPlayerRuntimeContext();
 
@@ -153,7 +194,9 @@ async function startApplication() {
 
             bridgeCode: bridge.code,
 
-            recovery
+            recovery,
+
+            environmentCode: environment.code
         });
 
     } catch (error) {
