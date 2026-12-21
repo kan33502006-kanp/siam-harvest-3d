@@ -1,15 +1,15 @@
 /**
  * Siam Harvest 3D
  * Automatic Farm Startup
- * 11H-04.06-C-R1
+ * 11H-04.06-D-R1
  */
 
 import { AppBootstrap } from './core/app-bootstrap.js';
 
-const VERSION = '11H-04.06-C-R1';
+const VERSION = '11H-04.06-D-R1';
 
 const FARM_SCENE_MODULE =
-    './ui/farm-scene.js?v=11H-04.06-C-R1';
+    './ui/farm-scene.js?v=11H-04.06-D-R1';
 
 const app = new AppBootstrap();
 
