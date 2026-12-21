@@ -1,18 +1,21 @@
 /**
  * Siam Harvest 3D
  * Automatic Farm Startup
- * 11H-04.06-E-R1
+ * 11H-04.06-F-R1
  */
 
 import { AppBootstrap } from './core/app-bootstrap.js';
 
-const VERSION = '11H-04.06-E-R1';
+const VERSION = '11H-04.06-F-R1';
 
 const FARM_SCENE_MODULE =
     './ui/farm-scene.js?v=11H-04.06-D-R1';
 
 const ENVIRONMENT_MODULE =
     './ui/farm-environment.js?v=11H-04.06-E-R1';
+
+const CROP_MODULE =
+    './ui/farm-crops.js?v=11H-04.06-F-R1';
 
 const app = new AppBootstrap();
 
@@ -31,6 +34,11 @@ function publish(stage, details = {}) {
 
         environmentModule: new URL(
             ENVIRONMENT_MODULE,
+            import.meta.url
+        ).href,
+
+        cropModule: new URL(
+            CROP_MODULE,
             import.meta.url
         ).href,
 
@@ -63,10 +71,14 @@ async function startApplication() {
         }
 
         const {
+
             playerDataBinding,
+
             initializePlayerDataBinding
 
-        } = await import('./ui/player-data-binding.js');
+        } = await import(
+            './ui/player-data-binding.js'
+        );
 
         const binding =
             await initializePlayerDataBinding();
@@ -74,12 +86,15 @@ async function startApplication() {
         if (!binding.success) {
 
             throw new Error(
-                binding.code || 'BINDING_INIT_FAILED'
+                binding.code ||
+                'BINDING_INIT_FAILED'
             );
         }
 
         const {
+
             farmScene,
+
             initializeFarmScene
 
         } = await import(FARM_SCENE_MODULE);
@@ -87,12 +102,16 @@ async function startApplication() {
         const bridge = initializeFarmScene();
 
         if (
+
             !bridge.success ||
+
             !farmScene.getStatus().running
+
         ) {
 
             throw new Error(
-                bridge.code || 'FARM_BRIDGE_INIT_FAILED'
+                bridge.code ||
+                'FARM_BRIDGE_INIT_FAILED'
             );
         }
 
@@ -102,7 +121,9 @@ async function startApplication() {
         });
 
         const [
+
             { authUI },
+
             { gameState }
 
         ] = await Promise.all([
@@ -112,20 +133,29 @@ async function startApplication() {
             import('./core/game-state.js')
         ]);
 
+        // ENVIRONMENT MODULE
+
         let environment = {
+
             success: false,
+
             code: 'ENVIRONMENT_IMPORT_FAILED'
         };
 
         try {
 
-            const { initializeFarmEnvironment } =
-                await import(ENVIRONMENT_MODULE);
+            const {
+                initializeFarmEnvironment
+
+            } = await import(ENVIRONMENT_MODULE);
 
             environment =
                 initializeFarmEnvironment(
+
                     farmScene,
+
                     gameState,
+
                     authUI
                 );
 
@@ -145,6 +175,49 @@ async function startApplication() {
             );
         }
 
+        // FARMLAND AND CROP MODULE
+
+        let crops = {
+
+            success: false,
+
+            code: 'CROP_IMPORT_FAILED'
+        };
+
+        try {
+
+            const {
+                initializeFarmCrops
+
+            } = await import(CROP_MODULE);
+
+            crops = initializeFarmCrops(
+
+                farmScene,
+
+                gameState,
+
+                authUI
+            );
+
+        } catch (error) {
+
+            console.error(
+                'SH3D_CROP_IMPORT',
+                error
+            );
+        }
+
+        if (!crops.success) {
+
+            console.error(
+                'SH3D_CROP_START',
+                crops.code
+            );
+        }
+
+        // SAFE STATE RECOVERY
+
         const context =
             authUI.getPlayerRuntimeContext();
 
@@ -159,14 +232,18 @@ async function startApplication() {
             playerDataBinding.getStatus().status === 'READY' &&
 
             !playerDataBinding.getStatus().loading
+
         ) {
 
             const snapshot =
                 gameState.getSnapshot();
 
             if (
+
                 !snapshot ||
+
                 snapshot.userId !== context.userId
+
             ) {
 
                 const result =
@@ -196,7 +273,9 @@ async function startApplication() {
 
             recovery,
 
-            environmentCode: environment.code
+            environmentCode: environment.code,
+
+            cropCode: crops.code
         });
 
     } catch (error) {
@@ -213,8 +292,11 @@ async function startApplication() {
 if (document.readyState === 'loading') {
 
     document.addEventListener(
+
         'DOMContentLoaded',
+
         startApplication,
+
         { once: true }
     );
 
