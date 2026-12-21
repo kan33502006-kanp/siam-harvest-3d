@@ -1,12 +1,12 @@
 /**
  * Siam Harvest 3D
  * Automatic Farm Startup
- * 11H-04.06-F-R1
+ * 11H-04.06-G-R1
  */
 
 import { AppBootstrap } from './core/app-bootstrap.js';
 
-const VERSION = '11H-04.06-F-R1';
+const VERSION = '11H-04.06-G-R1';
 
 const FARM_SCENE_MODULE =
     './ui/farm-scene.js?v=11H-04.06-D-R1';
@@ -16,6 +16,9 @@ const ENVIRONMENT_MODULE =
 
 const CROP_MODULE =
     './ui/farm-crops.js?v=11H-04.06-F-R1';
+
+const WATER_MODULE =
+    './ui/farm-water.js?v=11H-04.06-G-R1';
 
 const app = new AppBootstrap();
 
@@ -39,6 +42,11 @@ function publish(stage, details = {}) {
 
         cropModule: new URL(
             CROP_MODULE,
+            import.meta.url
+        ).href,
+
+        waterModule: new URL(
+            WATER_MODULE,
             import.meta.url
         ).href,
 
@@ -67,7 +75,9 @@ async function startApplication() {
 
         if (!app.initialized) {
 
-            throw new Error('APP_INIT_FAILED');
+            throw new Error(
+                'APP_INIT_FAILED'
+            );
         }
 
         const {
@@ -86,7 +96,9 @@ async function startApplication() {
         if (!binding.success) {
 
             throw new Error(
+
                 binding.code ||
+
                 'BINDING_INIT_FAILED'
             );
         }
@@ -110,7 +122,9 @@ async function startApplication() {
         ) {
 
             throw new Error(
+
                 bridge.code ||
+
                 'FARM_BRIDGE_INIT_FAILED'
             );
         }
@@ -145,6 +159,7 @@ async function startApplication() {
         try {
 
             const {
+
                 initializeFarmEnvironment
 
             } = await import(ENVIRONMENT_MODULE);
@@ -162,7 +177,9 @@ async function startApplication() {
         } catch (error) {
 
             console.error(
+
                 'SH3D_ENVIRONMENT_IMPORT',
+
                 error
             );
         }
@@ -170,7 +187,9 @@ async function startApplication() {
         if (!environment.success) {
 
             console.error(
+
                 'SH3D_ENVIRONMENT_START',
+
                 environment.code
             );
         }
@@ -187,6 +206,7 @@ async function startApplication() {
         try {
 
             const {
+
                 initializeFarmCrops
 
             } = await import(CROP_MODULE);
@@ -203,7 +223,9 @@ async function startApplication() {
         } catch (error) {
 
             console.error(
+
                 'SH3D_CROP_IMPORT',
+
                 error
             );
         }
@@ -211,8 +233,56 @@ async function startApplication() {
         if (!crops.success) {
 
             console.error(
+
                 'SH3D_CROP_START',
+
                 crops.code
+            );
+        }
+
+        // REALISTIC WATER MODULE
+
+        let water = {
+
+            success: false,
+
+            code: 'WATER_IMPORT_FAILED'
+        };
+
+        try {
+
+            const {
+
+                initializeFarmWater
+
+            } = await import(WATER_MODULE);
+
+            water = initializeFarmWater(
+
+                farmScene,
+
+                gameState,
+
+                authUI
+            );
+
+        } catch (error) {
+
+            console.error(
+
+                'SH3D_WATER_IMPORT',
+
+                error
+            );
+        }
+
+        if (!water.success) {
+
+            console.error(
+
+                'SH3D_WATER_START',
+
+                water.code
             );
         }
 
@@ -275,7 +345,9 @@ async function startApplication() {
 
             environmentCode: environment.code,
 
-            cropCode: crops.code
+            cropCode: crops.code,
+
+            waterCode: water.code
         });
 
     } catch (error) {
@@ -284,6 +356,7 @@ async function startApplication() {
 
             code:
                 error?.message ||
+
                 'UNKNOWN_BOOT_ERROR'
         });
     }
