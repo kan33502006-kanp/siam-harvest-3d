@@ -1,7 +1,7 @@
-/** Siam Harvest 3D — 11H-04.07-D-R2 */
+/** Siam Harvest 3D — 11H-04.07-E-R1 */
 import { AppBootstrap } from './core/app-bootstrap.js';
 
-const VERSION = '11H-04.07-D-R2';
+const VERSION = '11H-04.07-E-R1';
 const FARM_SCENE_MODULE = './ui/farm-scene.js?v=11H-04.06-D-R1';
 const ENVIRONMENT_MODULE = './ui/farm-environment.js?v=11H-04.06-E-R1';
 const CROP_MODULE = './ui/farm-crops.js?v=11H-04.06-F-R1';
@@ -13,6 +13,7 @@ const SELECTION_MODULE = './ui/farm-selection.js?v=11H-04.07-A-R1';
 const PANEL_MODULE = './ui/farm-object-panel.js?v=11H-04.07-B-R2';
 const PICKER_MODULE = './ui/farm-crop-picker.js?v=11H-04.07-C-R1';
 const PLANTING_MODULE = './ui/farm-planting.js?v=11H-04.07-D-R2';
+const WATERING_MODULE = './ui/farm-watering.js?v=11H-04.07-E-R1';
 
 const app = new AppBootstrap();
 let started = false;
@@ -31,6 +32,7 @@ function publish(stage,details={}) {
         panelModule:absolute(PANEL_MODULE),
         pickerModule:absolute(PICKER_MODULE),
         plantingModule:absolute(PLANTING_MODULE),
+        wateringModule:absolute(WATERING_MODULE),
         stage,...details
     });
     console.info('SH3D_FARM_BOOT',window.SH3D_FARM_BOOT);
@@ -112,6 +114,13 @@ async function startApplication() {
                     await import(PICKER_MODULE),playerDataBinding])
             : {success:false,code:'CROP_PICKER_NOT_READY'};
 
+        const watering = planting.success
+            ? await startOptional(
+                WATERING_MODULE,'initializeFarmWatering','WATERING',
+                [...args,await import(SELECTION_MODULE),
+                    playerDataBinding,await import(PLANTING_MODULE)])
+            : {success:false,code:'PLANTING_NOT_READY'};
+
         const context = authUI.getPlayerRuntimeContext();
         let recovery = 'NOT_REQUIRED';
         if (context && authUI.isPlayerRuntimeCurrent(context) &&
@@ -139,7 +148,8 @@ async function startApplication() {
             selectionCode:selection.code,
             panelCode:panel.code,
             pickerCode:picker.code,
-            plantingCode:planting.code
+            plantingCode:planting.code,
+            wateringCode:watering.code
         });
 
     } catch (error) {
