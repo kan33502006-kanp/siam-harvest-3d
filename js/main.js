@@ -1,19 +1,32 @@
 /** Siam Harvest 3D — 11H-04.07-E-R1 */
 import { AppBootstrap } from './core/app-bootstrap.js';
 
-const VERSION = '11H-04.07-E-R1';
+/** Siam Harvest 3D — 11H-04.07-E-R2 */
+import { AppBootstrap } from './core/app-bootstrap.js';
+
+const VERSION = '11H-04.07-E-R2';
+
 const FARM_SCENE_MODULE = './ui/farm-scene.js?v=11H-04.06-D-R1';
+
 const ENVIRONMENT_MODULE = './ui/farm-environment.js?v=11H-04.06-E-R1';
+
 const CROP_MODULE = './ui/farm-crops.js?v=11H-04.06-F-R1';
+
 const WATER_MODULE = './ui/farm-water.js?v=11H-04.06-G-R1';
+
 const AMBIENT_MODULE = './ui/farm-ambient.js?v=11H-04.06-H-R1';
+
 const GRAPHICS_MODULE = './ui/farm-graphics.js?v=11H-04.06-I-R1';
+
 const SELECTION_MODULE = './ui/farm-selection.js?v=11H-04.07-A-R1';
 
 const PANEL_MODULE = './ui/farm-object-panel.js?v=11H-04.07-B-R2';
+
 const PICKER_MODULE = './ui/farm-crop-picker.js?v=11H-04.07-C-R1';
-const PLANTING_MODULE = './ui/farm-planting.js?v=11H-04.07-D-R2';
-const WATERING_MODULE = './ui/farm-watering.js?v=11H-04.07-E-R1';
+
+const PLANTING_MODULE = './ui/farm-actions-fast.js?v=11H-04.07-E-R2';
+
+const WATERING_MODULE = './ui/farm-actions-fast.js?v=11H-04.07-E-R2';
 
 const app = new AppBootstrap();
 let started = false;
