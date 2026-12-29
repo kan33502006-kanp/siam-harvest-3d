@@ -1,7 +1,7 @@
-/** Siam Harvest 3D — 11H-04.07-D-R1 */
+/** Siam Harvest 3D — 11H-04.07-D-R2 */
 import { getSupabaseClient } from '../services/supabase-client.js';
 
-export const PLANTING_PROFILE = 'THAI_REAL_PLANTING_V1';
+export const PLANTING_PROFILE = 'THAI_REAL_PLANTING_V2';
 let controller = null;
 const BUTTON = 'sh-confirm-plant';
 const NOTICE = 'sh-planting-notice';
@@ -12,12 +12,14 @@ function current(c) {
 }
 
 function target(c) {
-    const ctx=current(c), snap=c.game.getSnapshot();
+    // Preview may remain visible after the 30-second cache expires.
+    // Never use this display snapshot as final write authorization.
+    const ctx=current(c), snap=c.farm.snapshot;
     const p=c.picker.getFarmCropPickerStatus();
     const s=c.selection.getFarmSelectionStatus().selected;
     if(!ctx || c.farm.context!==ctx || !c.farm.valid(ctx) ||
         !c.farm.view?.canvas?.isConnected ||
-        snap?.userId!==ctx.userId || c.farm.snapshot!==snap ||
+        !c.game.getStatus().hasSnapshot || snap?.userId!==ctx.userId ||
         !p.active || !p.ready || s?.kind!=='plot') return null;
     const row=snap.plots?.[s.index];
     const crop=p.options.find(o=>o.code===p.selectedCode);
@@ -36,6 +38,19 @@ function same(a,b) {
         a.row.id===b.row.id && a.row.version===b.row.version &&
         a.crop.code===b.crop.code && a.crop.price===b.crop.price &&
         a.coins===b.coins;
+}
+
+// The current server snapshot must still match the confirmed preview.
+export function freshPlantingMatches(snap,t) {
+    if(!snap || snap.userId!==t.ctx.userId ||
+        snap.wallet?.coins!==t.coins) return false;
+    const level=Number(snap.profile?.level);
+    const row=snap.plots?.find(p=>p.id===t.row.id);
+    return Number.isSafeInteger(level) && level>=t.crop.level &&
+        t.coins>=t.crop.price && !!row &&
+        row.plotNumber===t.row.plotNumber &&
+        row.version===t.row.version &&
+        row.status==='empty' && !row.cropId && !row.cropCode;
 }
 
 // Success requires a new authoritative snapshot, not an RPC label.
@@ -58,6 +73,7 @@ function reset(c,ctx) {
     removeUI(c);
     c.ctx=ctx;c.phase='IDLE';c.message='';
     c.requests=0;c.confirmed=0;c.blocked=false;
+    c.prewriteVerified=0;c.cacheExpiredAtConfirm=null;c.reason=null;c.rpcCode=null;
 }
 
 function sync(c) {
@@ -98,36 +114,80 @@ function sync(c) {
     }
 }
 
+// Binding may deliver a state event while the scene is still LOADING.
+// Synchronize after READY and notify the existing world observers
+// (crop visuals, selection, environment) without replacing the canvas.
+function syncScene(c,ctx) {
+    if(current(c)!==ctx || !c.farm.valid(ctx)) return;
+    c.farm.sync();
+    if(c.farm.world?.isConnected) {
+        const signal=document.createComment('SH3D_STATE_SYNC');
+        c.farm.world.append(signal);
+        signal.remove();
+    }
+}
+
 function setPhase(c,phase,message) {
     c.phase=phase;c.message=message;c.schedule();
 }
 
 async function plant(c) {
-    const t=target(c);
     if(c.job || c.blocked) return;
+    const t=target(c);
     if(!t) {
-        if(current(c)) setPhase(c,'PRECHECK_FAILED',
-            'ข้อมูลหมดอายุ กรุณากดอัปเดตแล้วเลือกใหม่');
+        if(current(c)) {
+            c.reason='PREVIEW_UNAVAILABLE';
+            setPhase(c,'PRECHECK_FAILED',
+                'กรุณาเลือกแปลงและพืชใหม่');
+        }
         return;
     }
     if(c.ctx!==t.ctx) return;
     const job={ctx:t.ctx,dispatched:false};
     c.job=job;
+    c.reason=null;c.rpcCode=null;
+    c.cacheExpiredAtConfirm=!c.game.getSnapshot();
     const valid=()=>c.running && c.job===job &&
         c.ctx===t.ctx && current(c)===t.ctx;
-    setPhase(c,'PENDING','กำลังตรวจสอบการปลูกพืช...');
+    const stop=reason=>{
+        c.reason=reason;
+        setPhase(c,'PRECHECK_FAILED','ยังไม่ได้ส่งคำสั่ง: กรุณาตรวจสอบข้อมูลแล้วเลือกใหม่');
+    };
+    setPhase(c,'PENDING','กำลังโหลดข้อมูลล่าสุดก่อนปลูก...');
     try {
         const requestId=crypto.randomUUID();
         const client=await getSupabaseClient();
         if(!valid()) return;
         const {data,error}=await client.auth.getSession();
         if(!valid()) return;
-        if(error || data?.session?.user?.id!==t.ctx.userId ||
-            !same(t,target(c))) {
-            setPhase(c,'PRECHECK_FAILED','สถานะเปลี่ยน กรุณากดอัปเดตแล้วเลือกใหม่');
-            return;
+        if(error || data?.session?.user?.id!==t.ctx.userId) {
+            stop('SESSION_MISMATCH');return;
+        }
+        if(!same(t,target(c))) {
+            stop('PREVIEW_CHANGED');return;
         }
 
+        // Always refresh before a write, even when the original cache is valid.
+        // This is a read-only operation through the existing binding.
+        const preflight=await c.binding.refresh({force:true});
+        if(!valid()) return;
+        if(preflight?.success!==true) {
+            stop('PREWRITE_REFRESH_FAILED');return;
+        }
+
+        syncScene(c,t.ctx);
+        if(!valid()) return;
+
+        // Refresh can rebuild the scene or change the selected plot.
+        // Never send a command for a changed or invalid preview.
+        if(!same(t,target(c))) {
+            stop('PREVIEW_CHANGED_AFTER_REFRESH');return;
+        }
+        if(!freshPlantingMatches(c.game.getSnapshot(),t)) {
+            stop('FRESH_STATE_MISMATCH');return;
+        }
+
+        c.prewriteVerified++;
         job.dispatched=true;
         c.requests++;
         let rpcFailed=false;
@@ -137,9 +197,13 @@ async function plant(c) {
                 p_crop_code:t.crop.code,
                 p_request_id:requestId
             });
+            if(!valid()) return;
             rpcFailed=!!result?.error || result?.data?.success===false;
+            const code=result?.error?.code ?? result?.data?.code;
+            c.rpcCode=typeof code==='string' ? code.slice(0,80):null;
         } catch {
-            rpcFailed=true;
+            if(!valid()) return;
+            rpcFailed=true;c.rpcCode='RPC_EXCEPTION';
         }
         if(!valid()) return;
 
@@ -151,17 +215,21 @@ async function plant(c) {
         if(refreshed?.success===true &&
             plantingEffectMatches(c.game.getSnapshot(),t)) {
             c.confirmed++;
+            try {syncScene(c,t.ctx);}
+            catch {c.reason='VISUAL_SYNC_FAILED';}
+            if(!valid()) return;
             setPhase(c,'CONFIRMED',rpcFailed
                 ? 'ตรวจสอบแล้ว พบผลปลูกและ Coins ถูกต้อง'
                 : 'ปลูก '+t.crop.name+' สำเร็จ');
         } else {
-            c.blocked=true;
+            c.blocked=true;c.reason='POSTWRITE_EFFECT_UNVERIFIED';
             setPhase(c,'UNCERTAIN',
                 'ยังยืนยันผลการปลูกไม่ได้ ห้ามกดปลูกซ้ำ กรุณาตรวจสอบข้อมูลก่อน');
         }
     } catch {
         if(valid()) {
             c.blocked=job.dispatched;
+            c.reason=job.dispatched?'POSTWRITE_EXCEPTION':'PREWRITE_EXCEPTION';
             setPhase(c,job.dispatched?'UNCERTAIN':'PRECHECK_FAILED',
                 job.dispatched?'ยังยืนยันผลไม่ได้ ห้ามปลูกซ้ำ':
                     'ยังไม่ได้ส่งคำสั่ง กรุณากดอัปเดตแล้วลองใหม่');
@@ -175,7 +243,8 @@ async function plant(c) {
 export function initializeFarmPlanting(farm,game,ui,selection,picker,binding) {
     if(controller?.running)
         return {success:true,code:'PLANTING_ALREADY_RUNNING'};
-    if(!farm?.root?.isConnected || !picker?.getFarmCropPickerStatus().running ||
+    if(!farm?.root?.isConnected || typeof game?.getStatus!=='function' ||
+        typeof farm?.sync!=='function' || !picker?.getFarmCropPickerStatus().running ||
         typeof binding?.refresh!=='function' ||
         document.getElementById(BUTTON) || document.getElementById(NOTICE) ||
         document.getElementById('sh-planting-style'))
@@ -183,7 +252,8 @@ export function initializeFarmPlanting(farm,game,ui,selection,picker,binding) {
 
     const c={running:true,farm,game,ui,selection,picker,binding,
         ctx:null,job:null,button:null,notice:null,queued:false,
-        requests:0,confirmed:0,phase:'IDLE',message:'',blocked:false};
+        requests:0,confirmed:0,phase:'IDLE',message:'',blocked:false,
+        prewriteVerified:0,cacheExpiredAtConfirm:null,reason:null,rpcCode:null};
     controller=c;
     c.schedule=()=>{
         if(!c.running || c.queued) return;
@@ -238,6 +308,10 @@ export function getFarmPlantingStatus() {
         blocked:!!(owned && c.blocked),
         requests:owned?c.requests:0,
         confirmed:owned?c.confirmed:0,
+        prewriteVerified:owned?c.prewriteVerified:0,
+        cacheExpiredAtConfirm:owned?c.cacheExpiredAtConfirm:null,
+        reason:owned?c.reason:null,
+        rpcCode:owned?c.rpcCode:null,
         confirmVisible:!!(owned && c.button?.isConnected)
     };
 }
