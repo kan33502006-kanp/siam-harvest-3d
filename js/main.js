@@ -1,8 +1,8 @@
-/** Siam Harvest 3D — 11H-04.07-B-R1 */
+/** Siam Harvest 3D — 11H-04.07-C-R1 */
 
 import { AppBootstrap } from './core/app-bootstrap.js';
 
-const VERSION = '11H-04.07-B-R1';
+const VERSION = '11H-04.07-C-R1';
 
 const FARM_SCENE_MODULE =
     './ui/farm-scene.js?v=11H-04.06-D-R1';
@@ -26,7 +26,10 @@ const SELECTION_MODULE =
     './ui/farm-selection.js?v=11H-04.07-A-R1';
 
 const PANEL_MODULE =
-    './ui/farm-object-panel.js?v=11H-04.07-B-R1';
+    './ui/farm-object-panel.js?v=11H-04.07-B-R2';
+
+const PICKER_MODULE =
+    './ui/farm-crop-picker.js?v=11H-04.07-C-R1';
 
 const app = new AppBootstrap();
 
@@ -57,6 +60,8 @@ function publish(stage,details={}) {
 
         panelModule:absolute(PANEL_MODULE),
 
+        pickerModule:absolute(PICKER_MODULE),
+
         stage,
 
         ...details
@@ -71,7 +76,9 @@ function publish(stage,details={}) {
 async function startOptional(path,method,label,args) {
 
     let result = {
+
         success:false,
+
         code:label+'_IMPORT_FAILED'
     };
 
@@ -114,9 +121,14 @@ async function startApplication() {
             throw new Error('APP_INIT_FAILED');
 
         const {
+
             playerDataBinding,
+
             initializePlayerDataBinding
-        } = await import('./ui/player-data-binding.js');
+
+        } = await import(
+            './ui/player-data-binding.js'
+        );
 
         const binding =
             await initializePlayerDataBinding();
@@ -127,8 +139,11 @@ async function startApplication() {
             );
 
         const {
+
             farmScene,
+
             initializeFarmScene
+
         } = await import(FARM_SCENE_MODULE);
 
         const bridge = initializeFarmScene();
@@ -142,69 +157,103 @@ async function startApplication() {
             );
 
         publish('BRIDGE_STARTED',{
+
             bridgeCode:bridge.code
         });
 
         const [{authUI},{gameState}] =
             await Promise.all([
+
                 import('./ui/auth-ui.js'),
+
                 import('./core/game-state.js')
             ]);
 
         const args = [
+
             farmScene,
+
             gameState,
+
             authUI
         ];
 
         const environment = await startOptional(
+
             ENVIRONMENT_MODULE,
+
             'initializeFarmEnvironment',
+
             'ENVIRONMENT',
+
             args
         );
 
         const crops = await startOptional(
+
             CROP_MODULE,
+
             'initializeFarmCrops',
+
             'CROP',
+
             args
         );
 
         const water = await startOptional(
+
             WATER_MODULE,
+
             'initializeFarmWater',
+
             'WATER',
+
             args
         );
 
         const ambient = await startOptional(
+
             AMBIENT_MODULE,
+
             'initializeFarmAmbient',
+
             'AMBIENT',
+
             args
         );
 
         const graphics = await startOptional(
+
             GRAPHICS_MODULE,
+
             'initializeFarmGraphics',
+
             'GRAPHICS',
+
             args
         );
 
         const selection = await startOptional(
+
             SELECTION_MODULE,
+
             'initializeFarmSelection',
+
             'SELECTION',
+
             args
         );
 
         const panel = selection.success
 
             ? await startOptional(
+
                 PANEL_MODULE,
+
                 'initializeFarmObjectPanel',
+
                 'OBJECT_PANEL',
+
                 [
                     ...args,
                     await import(SELECTION_MODULE)
@@ -212,8 +261,33 @@ async function startApplication() {
             )
 
             : {
+
                 success:false,
+
                 code:'SELECTION_NOT_READY'
+            };
+
+        const picker = panel.success
+
+            ? await startOptional(
+
+                PICKER_MODULE,
+
+                'initializeFarmCropPicker',
+
+                'CROP_PICKER',
+
+                [
+                    ...args,
+                    await import(SELECTION_MODULE)
+                ]
+            )
+
+            : {
+
+                success:false,
+
+                code:'OBJECT_PANEL_NOT_READY'
             };
 
         const context =
@@ -250,7 +324,6 @@ async function startApplication() {
                         ? 'SAFE_REFRESH_OK'
 
                         : result?.code || 'SAFE_REFRESH_FAILED';
-
             }
         }
 
@@ -272,8 +345,9 @@ async function startApplication() {
 
             selectionCode:selection.code,
 
-            panelCode:panel.code
+            panelCode:panel.code,
 
+            pickerCode:picker.code
         });
 
     } catch (error) {
@@ -281,7 +355,6 @@ async function startApplication() {
         publish('ERROR',{
 
             code:error?.message || 'UNKNOWN_BOOT_ERROR'
-
         });
     }
 }
@@ -289,8 +362,11 @@ async function startApplication() {
 if (document.readyState==='loading') {
 
     document.addEventListener(
+
         'DOMContentLoaded',
+
         startApplication,
+
         {once:true}
     );
 
