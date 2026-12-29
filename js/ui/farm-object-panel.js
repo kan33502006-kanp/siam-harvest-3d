@@ -179,6 +179,7 @@ function model(c) {
         if (row.buildingCode === 'thai_house') {
 
             add('farmer','เกษตรกร',
+                snap.profile?.displayName ||
                 snap.profile?.display_name);
 
             add('farm','ชื่อฟาร์ม',
