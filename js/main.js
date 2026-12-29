@@ -1,12 +1,11 @@
 /**
  * Siam Harvest 3D
- * Automatic Farm Startup
- * 11H-04.06-I-R1
+ * 11H-04.07-A-R1
  */
 
 import { AppBootstrap } from './core/app-bootstrap.js';
 
-const VERSION = '11H-04.06-I-R1';
+const VERSION = '11H-04.07-A-R1';
 
 const FARM_SCENE_MODULE =
     './ui/farm-scene.js?v=11H-04.06-D-R1';
@@ -26,55 +25,92 @@ const AMBIENT_MODULE =
 const GRAPHICS_MODULE =
     './ui/farm-graphics.js?v=11H-04.06-I-R1';
 
+const SELECTION_MODULE =
+    './ui/farm-selection.js?v=11H-04.07-A-R1';
+
 const app = new AppBootstrap();
 
 let started = false;
 
-function publish(stage, details = {}) {
+const absolute = path =>
+    new URL(path,import.meta.url).href;
+
+function publish(stage,details={}) {
 
     window.SH3D_FARM_BOOT = Object.freeze({
 
-        version: VERSION,
+        version:VERSION,
 
-        farmModule: new URL(
-            FARM_SCENE_MODULE,
-            import.meta.url
-        ).href,
+        farmModule:absolute(FARM_SCENE_MODULE),
 
-        environmentModule: new URL(
-            ENVIRONMENT_MODULE,
-            import.meta.url
-        ).href,
+        environmentModule:absolute(ENVIRONMENT_MODULE),
 
-        cropModule: new URL(
-            CROP_MODULE,
-            import.meta.url
-        ).href,
+        cropModule:absolute(CROP_MODULE),
 
-        waterModule: new URL(
-            WATER_MODULE,
-            import.meta.url
-        ).href,
+        waterModule:absolute(WATER_MODULE),
 
-        ambientModule: new URL(
-            AMBIENT_MODULE,
-            import.meta.url
-        ).href,
+        ambientModule:absolute(AMBIENT_MODULE),
 
-        graphicsModule: new URL(
-            GRAPHICS_MODULE,
-            import.meta.url
-        ).href,
+        graphicsModule:absolute(GRAPHICS_MODULE),
+
+        selectionModule:absolute(SELECTION_MODULE),
 
         stage,
 
         ...details
+
     });
 
     console.info(
         'SH3D_FARM_BOOT',
         window.SH3D_FARM_BOOT
     );
+}
+
+async function startOptional(
+    path,
+    method,
+    label,
+    args
+) {
+
+    let result = {
+
+        success:false,
+
+        code:label+'_IMPORT_FAILED'
+
+    };
+
+    try {
+
+        const mod = await import(path);
+
+        result = mod[method](...args);
+
+    } catch (error) {
+
+        console.error(
+
+            'SH3D_'+label+'_IMPORT',
+
+            error
+
+        );
+    }
+
+    if (!result.success) {
+
+        console.error(
+
+            'SH3D_'+label+'_START',
+
+            result.code
+
+        );
+    }
+
+    return result;
 }
 
 async function startApplication() {
@@ -92,10 +128,13 @@ async function startApplication() {
         if (!app.initialized) {
 
             throw new Error('APP_INIT_FAILED');
+
         }
 
         const {
+
             playerDataBinding,
+
             initializePlayerDataBinding
 
         } = await import('./ui/player-data-binding.js');
@@ -106,13 +145,18 @@ async function startApplication() {
         if (!binding.success) {
 
             throw new Error(
+
                 binding.code ||
+
                 'BINDING_INIT_FAILED'
+
             );
         }
 
         const {
+
             farmScene,
+
             initializeFarmScene
 
         } = await import(FARM_SCENE_MODULE);
@@ -120,25 +164,33 @@ async function startApplication() {
         const bridge = initializeFarmScene();
 
         if (
+
             !bridge.success ||
+
             !farmScene.getStatus().running
+
         ) {
 
             throw new Error(
+
                 bridge.code ||
+
                 'FARM_BRIDGE_INIT_FAILED'
+
             );
         }
 
-        publish('BRIDGE_STARTED', {
+        publish('BRIDGE_STARTED',{
 
-            bridgeCode: bridge.code
+            bridgeCode:bridge.code
 
         });
 
         const [
-            { authUI },
-            { gameState }
+
+            {authUI},
+
+            {gameState}
 
         ] = await Promise.all([
 
@@ -148,181 +200,87 @@ async function startApplication() {
 
         ]);
 
-        let environment = {
+        const args = [
 
-            success: false,
+            farmScene,
 
-            code: 'ENVIRONMENT_IMPORT_FAILED'
+            gameState,
 
-        };
+            authUI
 
-        try {
+        ];
 
-            const { initializeFarmEnvironment } =
-                await import(ENVIRONMENT_MODULE);
+        const environment = await startOptional(
 
-            environment =
-                initializeFarmEnvironment(
-                    farmScene,
-                    gameState,
-                    authUI
-                );
+            ENVIRONMENT_MODULE,
 
-        } catch (error) {
+            'initializeFarmEnvironment',
 
-            console.error(
-                'SH3D_ENVIRONMENT_IMPORT',
-                error
-            );
-        }
+            'ENVIRONMENT',
 
-        if (!environment.success) {
+            args
 
-            console.error(
-                'SH3D_ENVIRONMENT_START',
-                environment.code
-            );
-        }
+        );
 
-        let crops = {
+        const crops = await startOptional(
 
-            success: false,
+            CROP_MODULE,
 
-            code: 'CROP_IMPORT_FAILED'
+            'initializeFarmCrops',
 
-        };
+            'CROP',
 
-        try {
+            args
 
-            const { initializeFarmCrops } =
-                await import(CROP_MODULE);
+        );
 
-            crops = initializeFarmCrops(
-                farmScene,
-                gameState,
-                authUI
-            );
+        const water = await startOptional(
 
-        } catch (error) {
+            WATER_MODULE,
 
-            console.error(
-                'SH3D_CROP_IMPORT',
-                error
-            );
-        }
+            'initializeFarmWater',
 
-        if (!crops.success) {
+            'WATER',
 
-            console.error(
-                'SH3D_CROP_START',
-                crops.code
-            );
-        }
+            args
 
-        let water = {
+        );
 
-            success: false,
+        const ambient = await startOptional(
 
-            code: 'WATER_IMPORT_FAILED'
+            AMBIENT_MODULE,
 
-        };
+            'initializeFarmAmbient',
 
-        try {
+            'AMBIENT',
 
-            const { initializeFarmWater } =
-                await import(WATER_MODULE);
+            args
 
-            water = initializeFarmWater(
-                farmScene,
-                gameState,
-                authUI
-            );
+        );
 
-        } catch (error) {
+        const graphics = await startOptional(
 
-            console.error(
-                'SH3D_WATER_IMPORT',
-                error
-            );
-        }
+            GRAPHICS_MODULE,
 
-        if (!water.success) {
+            'initializeFarmGraphics',
 
-            console.error(
-                'SH3D_WATER_START',
-                water.code
-            );
-        }
+            'GRAPHICS',
 
-        let ambient = {
+            args
 
-            success: false,
+        );
 
-            code: 'AMBIENT_IMPORT_FAILED'
+        const selection = await startOptional(
 
-        };
+            SELECTION_MODULE,
 
-        try {
+            'initializeFarmSelection',
 
-            const { initializeFarmAmbient } =
-                await import(AMBIENT_MODULE);
+            'SELECTION',
 
-            ambient = initializeFarmAmbient(
-                farmScene,
-                gameState,
-                authUI
-            );
+            args
 
-        } catch (error) {
-
-            console.error(
-                'SH3D_AMBIENT_IMPORT',
-                error
-            );
-        }
-
-        if (!ambient.success) {
-
-            console.error(
-                'SH3D_AMBIENT_START',
-                ambient.code
-            );
-        }
-
-        let graphics = {
-
-            success: false,
-
-            code: 'GRAPHICS_IMPORT_FAILED'
-
-        };
-
-        try {
-
-            const { initializeFarmGraphics } =
-                await import(GRAPHICS_MODULE);
-
-            graphics = initializeFarmGraphics(
-                farmScene,
-                gameState,
-                authUI
-            );
-
-        } catch (error) {
-
-            console.error(
-                'SH3D_GRAPHICS_IMPORT',
-                error
-            );
-        }
-
-        if (!graphics.success) {
-
-            console.error(
-                'SH3D_GRAPHICS_START',
-                graphics.code
-            );
-        }
+        );
 
         const context =
             authUI.getPlayerRuntimeContext();
@@ -335,23 +293,27 @@ async function startApplication() {
 
             authUI.isPlayerRuntimeCurrent(context) &&
 
-            playerDataBinding.getStatus().status === 'READY' &&
+            playerDataBinding.getStatus().status==='READY' &&
 
             !playerDataBinding.getStatus().loading
+
         ) {
 
             const snapshot =
                 gameState.getSnapshot();
 
             if (
+
                 !snapshot ||
-                snapshot.userId !== context.userId
+
+                snapshot.userId!==context.userId
+
             ) {
 
                 const result =
                     await playerDataBinding.refresh({
 
-                        force: true
+                        force:true
 
                     });
 
@@ -361,38 +323,39 @@ async function startApplication() {
 
                         ? 'CONTEXT_CHANGED'
 
-                        : result?.success === true
+                        : result?.success===true
 
                             ? 'SAFE_REFRESH_OK'
 
                             : result?.code ||
 
                               'SAFE_REFRESH_FAILED';
-
             }
         }
 
-        publish('READY', {
+        publish('READY',{
 
-            bridgeCode: bridge.code,
+            bridgeCode:bridge.code,
 
             recovery,
 
-            environmentCode: environment.code,
+            environmentCode:environment.code,
 
-            cropCode: crops.code,
+            cropCode:crops.code,
 
-            waterCode: water.code,
+            waterCode:water.code,
 
-            ambientCode: ambient.code,
+            ambientCode:ambient.code,
 
-            graphicsCode: graphics.code
+            graphicsCode:graphics.code,
+
+            selectionCode:selection.code
 
         });
 
     } catch (error) {
 
-        publish('ERROR', {
+        publish('ERROR',{
 
             code:
 
@@ -404,7 +367,7 @@ async function startApplication() {
     }
 }
 
-if (document.readyState === 'loading') {
+if (document.readyState==='loading') {
 
     document.addEventListener(
 
@@ -412,7 +375,7 @@ if (document.readyState === 'loading') {
 
         startApplication,
 
-        { once: true }
+        {once:true}
 
     );
 
