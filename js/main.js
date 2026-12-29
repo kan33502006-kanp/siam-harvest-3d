@@ -1,6 +1,3 @@
-/** Siam Harvest 3D — 11H-04.07-E-R1 */
-import { AppBootstrap } from './core/app-bootstrap.js';
-
 /** Siam Harvest 3D — 11H-04.07-E-R2 */
 import { AppBootstrap } from './core/app-bootstrap.js';
 
