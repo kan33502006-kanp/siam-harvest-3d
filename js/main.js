@@ -1,11 +1,8 @@
-/**
- * Siam Harvest 3D
- * 11H-04.07-A-R1
- */
+/** Siam Harvest 3D — 11H-04.07-B-R1 */
 
 import { AppBootstrap } from './core/app-bootstrap.js';
 
-const VERSION = '11H-04.07-A-R1';
+const VERSION = '11H-04.07-B-R1';
 
 const FARM_SCENE_MODULE =
     './ui/farm-scene.js?v=11H-04.06-D-R1';
@@ -27,6 +24,9 @@ const GRAPHICS_MODULE =
 
 const SELECTION_MODULE =
     './ui/farm-selection.js?v=11H-04.07-A-R1';
+
+const PANEL_MODULE =
+    './ui/farm-object-panel.js?v=11H-04.07-B-R1';
 
 const app = new AppBootstrap();
 
@@ -55,10 +55,11 @@ function publish(stage,details={}) {
 
         selectionModule:absolute(SELECTION_MODULE),
 
+        panelModule:absolute(PANEL_MODULE),
+
         stage,
 
         ...details
-
     });
 
     console.info(
@@ -67,19 +68,11 @@ function publish(stage,details={}) {
     );
 }
 
-async function startOptional(
-    path,
-    method,
-    label,
-    args
-) {
+async function startOptional(path,method,label,args) {
 
     let result = {
-
         success:false,
-
         code:label+'_IMPORT_FAILED'
-
     };
 
     try {
@@ -91,24 +84,16 @@ async function startOptional(
     } catch (error) {
 
         console.error(
-
             'SH3D_'+label+'_IMPORT',
-
             error
-
         );
     }
 
-    if (!result.success) {
-
+    if (!result.success)
         console.error(
-
             'SH3D_'+label+'_START',
-
             result.code
-
         );
-    }
 
     return result;
 }
@@ -125,162 +110,111 @@ async function startApplication() {
 
         await app.initialize();
 
-        if (!app.initialized) {
-
+        if (!app.initialized)
             throw new Error('APP_INIT_FAILED');
 
-        }
-
         const {
-
             playerDataBinding,
-
             initializePlayerDataBinding
-
         } = await import('./ui/player-data-binding.js');
 
         const binding =
             await initializePlayerDataBinding();
 
-        if (!binding.success) {
-
+        if (!binding.success)
             throw new Error(
-
-                binding.code ||
-
-                'BINDING_INIT_FAILED'
-
+                binding.code || 'BINDING_INIT_FAILED'
             );
-        }
 
         const {
-
             farmScene,
-
             initializeFarmScene
-
         } = await import(FARM_SCENE_MODULE);
 
         const bridge = initializeFarmScene();
 
         if (
-
             !bridge.success ||
-
             !farmScene.getStatus().running
-
-        ) {
-
+        )
             throw new Error(
-
-                bridge.code ||
-
-                'FARM_BRIDGE_INIT_FAILED'
-
+                bridge.code || 'FARM_BRIDGE_INIT_FAILED'
             );
-        }
 
         publish('BRIDGE_STARTED',{
-
             bridgeCode:bridge.code
-
         });
 
-        const [
-
-            {authUI},
-
-            {gameState}
-
-        ] = await Promise.all([
-
-            import('./ui/auth-ui.js'),
-
-            import('./core/game-state.js')
-
-        ]);
+        const [{authUI},{gameState}] =
+            await Promise.all([
+                import('./ui/auth-ui.js'),
+                import('./core/game-state.js')
+            ]);
 
         const args = [
-
             farmScene,
-
             gameState,
-
             authUI
-
         ];
 
         const environment = await startOptional(
-
             ENVIRONMENT_MODULE,
-
             'initializeFarmEnvironment',
-
             'ENVIRONMENT',
-
             args
-
         );
 
         const crops = await startOptional(
-
             CROP_MODULE,
-
             'initializeFarmCrops',
-
             'CROP',
-
             args
-
         );
 
         const water = await startOptional(
-
             WATER_MODULE,
-
             'initializeFarmWater',
-
             'WATER',
-
             args
-
         );
 
         const ambient = await startOptional(
-
             AMBIENT_MODULE,
-
             'initializeFarmAmbient',
-
             'AMBIENT',
-
             args
-
         );
 
         const graphics = await startOptional(
-
             GRAPHICS_MODULE,
-
             'initializeFarmGraphics',
-
             'GRAPHICS',
-
             args
-
         );
 
         const selection = await startOptional(
-
             SELECTION_MODULE,
-
             'initializeFarmSelection',
-
             'SELECTION',
-
             args
-
         );
+
+        const panel = selection.success
+
+            ? await startOptional(
+                PANEL_MODULE,
+                'initializeFarmObjectPanel',
+                'OBJECT_PANEL',
+                [
+                    ...args,
+                    await import(SELECTION_MODULE)
+                ]
+            )
+
+            : {
+                success:false,
+                code:'SELECTION_NOT_READY'
+            };
 
         const context =
             authUI.getPlayerRuntimeContext();
@@ -288,48 +222,35 @@ async function startApplication() {
         let recovery = 'NOT_REQUIRED';
 
         if (
-
             context &&
-
             authUI.isPlayerRuntimeCurrent(context) &&
-
             playerDataBinding.getStatus().status==='READY' &&
-
             !playerDataBinding.getStatus().loading
-
         ) {
 
-            const snapshot =
-                gameState.getSnapshot();
+            const snapshot = gameState.getSnapshot();
 
             if (
-
                 !snapshot ||
-
                 snapshot.userId!==context.userId
-
             ) {
 
                 const result =
                     await playerDataBinding.refresh({
-
                         force:true
-
                     });
 
                 recovery =
-
                     !authUI.isPlayerRuntimeCurrent(context)
 
-                        ? 'CONTEXT_CHANGED'
+                    ? 'CONTEXT_CHANGED'
 
-                        : result?.success===true
+                    : result?.success===true
 
-                            ? 'SAFE_REFRESH_OK'
+                        ? 'SAFE_REFRESH_OK'
 
-                            : result?.code ||
+                        : result?.code || 'SAFE_REFRESH_FAILED';
 
-                              'SAFE_REFRESH_FAILED';
             }
         }
 
@@ -349,7 +270,9 @@ async function startApplication() {
 
             graphicsCode:graphics.code,
 
-            selectionCode:selection.code
+            selectionCode:selection.code,
+
+            panelCode:panel.code
 
         });
 
@@ -357,11 +280,7 @@ async function startApplication() {
 
         publish('ERROR',{
 
-            code:
-
-                error?.message ||
-
-                'UNKNOWN_BOOT_ERROR'
+            code:error?.message || 'UNKNOWN_BOOT_ERROR'
 
         });
     }
@@ -370,17 +289,12 @@ async function startApplication() {
 if (document.readyState==='loading') {
 
     document.addEventListener(
-
         'DOMContentLoaded',
-
         startApplication,
-
         {once:true}
-
     );
 
 } else {
 
     void startApplication();
-
 }
