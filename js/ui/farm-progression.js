@@ -1,51 +1,37 @@
-/** Siam Harvest 3D — 11H-04.07-H-R1 */
+/** Siam Harvest 3D — 11H-04.07-H-R2 */
 import {getSupabaseClient} from '../services/supabase-client.js';
 
 let c=null;
-
-const ID='sh-farm-progression';
-const FX='sh-level-up-effect';
-
+const ID='sh-farm-progression', FX='sh-level-up-effect';
 const integer=n=>Number.isSafeInteger(n)&&n>=0;
 const fmt=n=>n.toLocaleString('th-TH');
 
 const node=(tag,text,cls)=>{
     const n=document.createElement(tag);
-
     if(text!==undefined)n.textContent=text;
     if(cls)n.className=cls;
-
     return n;
 };
 
 const current=s=>{
     const x=s.ui.getPlayerRuntimeContext();
-
-    return s.running&&x&&s.ui.isPlayerRuntimeCurrent(x)
-        ?x:null;
+    return s.running&&x&&s.ui.isPlayerRuntimeCurrent(x)?x:null;
 };
 
 function close(s){
-
     s.panel?.remove();
     s.panel=null;
-
     s.badge.setAttribute('aria-expanded','false');
-
 }
 
 function clearEffect(s){
-
     clearTimeout(s.timer);
     s.timer=null;
-
     s.fx?.remove();
     s.fx=null;
-
 }
 
 function adopt(s){
-
     const ctx=current(s);
 
     if(ctx!==s.ctx){
@@ -66,7 +52,6 @@ function adopt(s){
     }
 
     return ctx;
-
 }
 
 function confirmed(s){
@@ -74,12 +59,13 @@ function confirmed(s){
     const ctx=adopt(s);
 
     const v=s.game.getSnapshot();
+
     const p=v?.profile;
 
     if(
         !ctx||
         v?.userId!==ctx.userId||
-        p?.id!==ctx.userId||
+        p?.userId!==ctx.userId||
         !integer(p.level)||
         p.level<1||
         !integer(p.exp)||
@@ -112,9 +98,7 @@ function renderEffect(s){
 
     if(!s.fx||!s.up)return;
 
-    const rows=unlocked(
-        s,s.up.from,s.up.to
-    );
+    const rows=unlocked(s,s.up.from,s.up.to);
 
     s.fx.querySelector('.shp-unlocks').textContent=
         rows.length
@@ -128,6 +112,7 @@ function celebrate(s,from,to){
     clearEffect(s);
 
     s.events++;
+
     s.up={from,to};
 
     if(
@@ -139,12 +124,17 @@ function celebrate(s,from,to){
         const f=node('div');
 
         f.id=FX;
+
         f.setAttribute('role','status');
 
         f.append(
+
             node('div','✦  LEVEL UP  ✦','shp-kicker'),
+
             node('strong','Level '+to),
+
             node('div','','shp-unlocks')
+
         );
 
         s.farm.root.append(f);
@@ -182,6 +172,7 @@ function observe(s){
     const old=s.high;
 
     s.last=next;
+
     s.high=Math.max(s.high,next.level);
 
     if(old>0&&next.level>old){
@@ -204,14 +195,19 @@ async function loadCatalog(s){
     )return;
 
     const ctx=s.ctx;
+
     const ticket={};
 
     s.ticket=ticket;
+
     s.error=null;
 
     const valid=()=>
+
         current(s)===ctx&&
+
         s.ctx===ctx&&
+
         s.ticket===ticket;
 
     render(s);
@@ -225,12 +221,17 @@ async function loadCatalog(s){
         s.reads++;
 
         const {data,error}=await client
+
             .from('crop_master')
+
             .select(
                 'crop_code,name_th,seed_price,grow_time_seconds,harvest_quantity,exp_reward,unlock_level,is_active'
             )
+
             .eq('is_active',true)
+
             .order('unlock_level')
+
             .order('crop_code');
 
         if(!valid())return;
@@ -258,6 +259,7 @@ async function loadCatalog(s){
             s.ticket=null;
 
             render(s);
+
             renderEffect(s);
 
         }
@@ -280,7 +282,7 @@ function render(s){
 
         node(
             'strong',
-            'Level '+v.level+'  ·  '+fmt(v.exp)+' EXP',
+            'Level '+v.level+'  ·  '+fmt(v.exp)+' EXP สะสม',
             'shp-level'
         ),
 
@@ -294,7 +296,9 @@ function render(s){
     if(s.ticket){
 
         body.append(
+
             node('p','กำลังอ่านรายการพืช…')
+
         );
 
         return;
@@ -313,8 +317,11 @@ function render(s){
         );
 
         body.append(
+
             node('p','อ่านรายการพืชไม่สำเร็จ'),
+
             b
+
         );
 
         return;
@@ -363,9 +370,13 @@ function render(s){
         const free=v.level>=r.level;
 
         const row=node(
+
             'div',
+
             undefined,
+
             'shp-row'+(free?'':' shp-locked')
+
         );
 
         row.append(
@@ -402,6 +413,7 @@ function open(s){
     if(s.panel){
 
         close(s);
+
         return;
 
     }
@@ -429,8 +441,11 @@ function open(s){
     );
 
     head.append(
+
         node('strong','ความก้าวหน้าฟาร์ม'),
+
         b
+
     );
 
     p.append(
@@ -449,7 +464,10 @@ function open(s){
 
     s.panel=p;
 
-    s.badge.setAttribute('aria-expanded','true');
+    s.badge.setAttribute(
+        'aria-expanded',
+        'true'
+    );
 
     render(s);
 
@@ -460,11 +478,15 @@ function open(s){
 const CSS=`
 
 .sh-level[aria-controls="${ID}"]{
+
     cursor:pointer;
+
 }
 
 .sh-level[aria-controls="${ID}"]:focus-visible{
+
     outline:2px solid #fff2a0;
+
 }
 
 #${ID}{
@@ -477,16 +499,20 @@ const CSS=`
     width:min(330px,calc(100% - 24px));
 
     box-sizing:border-box;
+
     max-height:52%;
+
     overflow:auto;
 
     overscroll-behavior:contain;
+
     touch-action:pan-y;
 
     background:#f7ebcd;
     color:#513717;
 
     border:1px solid #ba9353;
+
     border-radius:14px;
 
     box-shadow:0 4px 12px #39280c55;
@@ -500,7 +526,9 @@ const CSS=`
 #${ID} header{
 
     display:flex;
+
     align-items:center;
+
     justify-content:space-between;
 
     gap:8px;
@@ -514,12 +542,15 @@ const CSS=`
 #${ID} button{
 
     border:1px solid #b9975d;
+
     background:#fff6df;
+
     color:#513717;
 
     border-radius:7px;
 
     padding:6px 12px;
+
     min-height:34px;
 
     cursor:pointer;
@@ -527,7 +558,9 @@ const CSS=`
 }
 
 #${ID} .shp-body{
+
     padding-top:8px;
+
 }
 
 #${ID} .shp-level{
@@ -543,22 +576,29 @@ const CSS=`
 #${ID} small{
 
     color:#785e3d;
+
     font-size:11px;
 
 }
 
 #${ID} h4{
+
     margin:10px 0 5px;
+
 }
 
 #${ID} p{
+
     margin:4px 0;
+
 }
 
 #${ID} .shp-row{
 
     display:flex;
+
     align-items:center;
+
     justify-content:space-between;
 
     gap:6px;
@@ -570,7 +610,9 @@ const CSS=`
 }
 
 #${ID} .shp-locked{
+
     opacity:.65;
+
 }
 
 #${FX}{
@@ -578,11 +620,13 @@ const CSS=`
     position:absolute;
 
     top:23%;
+
     left:50%;
 
     transform:translateX(-50%);
 
     width:max-content;
+
     max-width:84%;
 
     z-index:90;
@@ -594,9 +638,11 @@ const CSS=`
     padding:12px 22px;
 
     color:#ffefaa;
+
     background:#51391ee8;
 
     border:2px solid #edca70;
+
     border-radius:16px;
 
     box-shadow:0 0 26px #ffe08e99;
@@ -620,6 +666,7 @@ const CSS=`
 #${FX} .shp-kicker{
 
     font-size:13px;
+
     letter-spacing:.12em;
 
 }
@@ -659,7 +706,9 @@ const CSS=`
 @media(prefers-reduced-motion:reduce){
 
     #${FX}{
+
         animation:none;
+
     }
 
 }
@@ -725,7 +774,6 @@ export function initializeFarmProgression(
         ctx:null,
         last:null,
         high:0,
-
         catalog:null,
         ticket:null,
         error:null,
@@ -733,7 +781,6 @@ export function initializeFarmProgression(
         panel:null,
         fx:null,
         timer:null,
-
         up:null,
 
         events:0,
@@ -748,11 +795,17 @@ export function initializeFarmProgression(
     s.oldAttrs=new Map(
 
         [
+
             'role',
+
             'tabindex',
+
             'aria-label',
+
             'aria-controls',
+
             'aria-expanded'
+
         ].map(k=>[k,badge.getAttribute(k)])
 
     );
@@ -766,9 +819,15 @@ export function initializeFarmProgression(
         'ดูความก้าวหน้าฟาร์ม'
     );
 
-    badge.setAttribute('aria-controls',ID);
+    badge.setAttribute(
+        'aria-controls',
+        ID
+    );
 
-    badge.setAttribute('aria-expanded','false');
+    badge.setAttribute(
+        'aria-expanded',
+        'false'
+    );
 
     const opts={
 
@@ -864,15 +923,12 @@ export function initializeFarmProgression(
 
 export function getFarmProgressionStatus(){
 
-    if(!c?.running){
-
-        return {running:false};
-
-    }
+    if(!c?.running)return {running:false};
 
     observe(c);
 
     const s=c;
+
     const v=s.last;
 
     return {
@@ -904,16 +960,21 @@ export function getFarmProgressionStatus(){
         error:s.error,
 
         crops:v
+
             ?(s.catalog||[]).map(r=>({
 
                 code:r.code,
+
                 name:r.name,
+
                 price:r.price,
+
                 level:r.level,
 
                 unlocked:v.level>=r.level
 
             }))
+
             :[]
 
     };
