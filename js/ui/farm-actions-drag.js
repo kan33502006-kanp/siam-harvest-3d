@@ -2714,3 +2714,308 @@ export function getFarmDragStatus(){
             a?.queue.length??0
     };
 }
+// ============================================================
+// SIAM HARVEST 3D
+// 11H-04.07-E-R5
+// PLOT-BASED SEED SELECTION & DRAG FARMING
+// ============================================================
+
+export function initializeFarmPlotSeedDrag(){
+
+    const s=a;
+
+    if(
+        !s?.running||
+        !s.plantReady||
+        !s.waterReady||
+        !s.dragEvents||
+        s.dragEvents.signal.aborted||
+        !s.selection||
+        !s.picker
+    ){
+
+        return{
+            success:false,
+            code:'PLOT_SEED_DRAG_PRECONDITION_FAILED'
+        };
+    }
+
+    if(s.plotSeedEnabled){
+
+        return{
+            success:true,
+            code:'PLOT_SEED_DRAG_READY'
+        };
+    }
+
+    function chooseSeed(e){
+
+        const button=e.target?.closest?.(
+            '#sh-crop-picker button[data-crop-code]'
+        );
+
+        const picker=document.getElementById(
+            'sh-crop-picker'
+        );
+
+        if(
+            !button||
+            !picker?.isConnected||
+            !picker.contains(button)
+        )return;
+
+        // Choosing a seed must not plant immediately.
+
+        e.preventDefault();
+        e.stopImmediatePropagation();
+
+        if(
+            !e.isTrusted||
+            button.disabled||
+            !s.running||
+            s.mode!=='hand'||
+            s.blocked
+        )return;
+
+        adopt(s);
+
+        const ctx=current(s);
+
+        const snap=projected(s);
+
+        const sel=s.selection
+            .getFarmSelectionStatus().selected;
+
+        const panel=document.getElementById(
+            'sh-object-panel'
+        );
+
+        const p=s.picker.getFarmCropPickerStatus();
+
+        // Verify player, selected plot and picker ownership.
+
+        if(
+            !ctx||
+            s.ctx!==ctx||
+            s.farm.context!==ctx||
+            !s.farm.valid(ctx)||
+            !s.farm.view?.canvas?.isConnected||
+            !snap||
+            snap.userId!==ctx.userId||
+            sel?.kind!=='plot'||
+            !panel?.isConnected||
+            panel.dataset.code!=='plot'||
+            !panel.contains(picker)||
+            !p.active||
+            !p.ready||
+            p.plotNumber!==sel.plotNumber||
+            !Array.isArray(p.options)
+        )return;
+
+        const row=snap.plots[sel.index];
+
+        // An empty plot is required to open planting mode.
+
+        if(
+            !row?.id||
+            !empty(row)||
+            row.plotNumber!==sel.plotNumber||
+            loc.some(k=>row[k]!==sel[k])
+        )return;
+
+        const chosen=p.options.find(
+            r=>r.code===button.dataset.cropCode
+        );
+
+        // Prevent unavailable or locked seeds.
+
+        if(
+            !chosen||
+            chosen.eligibility!=='AVAILABLE'||
+            s.picker.cropEligibility(
+                chosen,
+                snap.profile.level,
+                snap.wallet.coins
+            )!=='AVAILABLE'
+        )return;
+
+        // Reuse the existing crop catalog.
+        // No duplicate crop master request.
+
+        s.catalog=Object.freeze(
+
+            p.options.map(
+
+                r=>Object.freeze({...r})
+            )
+        );
+
+        s.seed=chosen.code;
+
+        try{
+
+            // Close the plot panel and enable drag planting.
+            // No mutation is sent until a real drag begins.
+
+            setMode(s,'plant');
+
+            if(s.tools?.isConnected){
+
+                s.tools.dataset.activeSeed=
+                    chosen.name;
+            }
+
+            s.schedule();
+
+        }catch(error){
+
+            stopStroke(s);
+
+            s.mode='hand';
+
+            s.seed='';
+
+            s.toolError=
+                'เลือกเมล็ดไม่สำเร็จ ลองใหม่';
+
+            s.schedule();
+
+            console.warn(
+                'SH3D_PLOT_SEED_DRAG',
+                error?.message
+            );
+        }
+    }
+
+    document.addEventListener(
+
+        'click',
+
+        chooseSeed,
+
+        {
+            capture:true,
+
+            signal:s.dragEvents.signal
+        }
+    );
+
+    // ========================================================
+    // R5 USER INTERFACE
+    // ========================================================
+
+    s.style.textContent+=`
+
+#sh-farm-toolbelt button[data-tool="plant"][aria-pressed="false"]{
+
+    display:none!important;
+}
+
+#sh-farm-toolbelt button[data-tool="plant"][aria-pressed="true"]{
+
+    pointer-events:none;
+
+    cursor:default;
+}
+
+#sh-farm-toolbelt #sh-drag-seed,
+
+#sh-crop-picker #sh-confirm-plant,
+
+#sh-crop-picker .sh-seed-summary{
+
+    display:none!important;
+}
+
+#sh-object-panel[data-code="plot"]:has(#sh-crop-picker) > dl,
+
+#sh-object-panel[data-code="plot"]:has(#sh-crop-picker) > progress{
+
+    display:none;
+}
+
+#sh-farm-toolbelt[data-active-seed]:has(button[data-tool="plant"][aria-pressed="true"])::after{
+
+    content:attr(data-active-seed);
+
+    display:block;
+
+    text-align:center;
+
+    color:#41652d;
+
+    font-weight:700;
+
+    font-size:12px;
+
+    padding-top:3px;
+}
+
+`;
+
+    s.plotSeedEnabled=true;
+
+    s.schedule();
+
+    return{
+
+        success:true,
+
+        code:'PLOT_SEED_DRAG_READY'
+    };
+}
+
+// ============================================================
+// R5 RUNTIME STATUS
+// ============================================================
+
+export function getFarmPlotSeedDragStatus(){
+
+    const s=a;
+
+    const drag=getFarmDragStatus();
+
+    return{
+
+        running:
+
+            !!s?.running&&
+
+            !!s?.plotSeedEnabled&&
+
+            !!s.dragEvents&&
+
+            !s.dragEvents.signal.aborted,
+
+        mode:
+
+            drag.mode,
+
+        selectedSeed:
+
+            drag.mode==='plant'
+                ?drag.selectedSeed
+                :'',
+
+        pickerVisible:
+
+            !!currentForPlotSeed(s)&&
+
+            !!document.getElementById(
+                'sh-crop-picker'
+            )?.isConnected,
+
+        queued:
+
+            drag.queued,
+
+        acceptedPlots:
+
+            drag.acceptedPlots
+    };
+}
+
+function currentForPlotSeed(s){
+
+    return s?current(s):null;
+}
