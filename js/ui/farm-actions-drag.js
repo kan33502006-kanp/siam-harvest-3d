@@ -1820,10 +1820,17 @@ async function refreshHarvest(s,force=false){
 }
 
 function setMode(s,mode){
+    if(!current(s)||!(mode in TOOLS))return;
+
+    // R6: require a selected plot when entering tool mode.
+    const selected=
+        s.selection.getFarmSelectionStatus().selected;
 
     if(
-        !current(s)||
-        !(mode in TOOLS)
+        s.plotSeedEnabled&&
+        s.mode==='hand'&&
+        mode!=='hand'&&
+        selected?.kind!=='plot'
     )return;
 
     stopStroke(s);
@@ -1831,14 +1838,21 @@ function setMode(s,mode){
     s.mode=mode;
     s.toolError='';
 
-    if(mode!=='hand')
+    // Return to hand without cancelling queued actions.
+    if(
+        mode!=='hand'||
+        (
+            s.plotSeedEnabled&&
+            mode==='hand'&&
+            selected?.kind==='plot'
+        )
+    ){
         s.selection.clearFarmSelection();
+    }
 
-    if(mode==='plant')
-        void loadCatalog(s);
+    if(mode==='plant')void loadCatalog(s);
 
-    if(mode==='harvest')
-        void refreshHarvest(s,true);
+    if(mode==='harvest')void refreshHarvest(s,true);
 
     s.schedule();
 }
@@ -1857,7 +1871,6 @@ function syncTools(s){
         !s.farm.valid(s.ctx)||
         s.farm.context!==s.ctx
     ){
-
         stopStroke(s);
 
         s.tools?.remove();
@@ -1871,7 +1884,27 @@ function syncTools(s){
     if(
         s.stroke&&
         s.stroke.canvas!==v.canvas
-    )stopStroke(s);
+    ){
+        stopStroke(s);
+    }
+
+    // R6: hide tools when browsing without a selected plot.
+    // Keep tools visible while planting, watering or harvesting.
+
+    if(
+        s.plotSeedEnabled&&
+        s.mode==='hand'&&
+        s.selection
+            .getFarmSelectionStatus()
+            .selected?.kind!=='plot'
+    ){
+        s.tools?.remove();
+
+        s.tools=null;
+        s.toolNodes=null;
+
+        return;
+    }
 
     if(!s.tools?.isConnected){
 
@@ -1890,23 +1923,20 @@ function syncTools(s){
 
         const buttons={};
 
-        for(const [mode,label] of Object.entries(TOOLS)){
+        for(
+            const [mode,label]
+            of Object.entries(TOOLS)
+        ){
 
-            const button=create(
-                'button',
-                label
-            );
+            const button=create('button',label);
 
             button.type='button';
-
             button.dataset.tool=mode;
 
             button.addEventListener(
                 'click',
                 e=>{
-
-                    if(e.isTrusted)
-                        setMode(s,mode);
+                    if(e.isTrusted)setMode(s,mode);
                 }
             );
 
@@ -1940,10 +1970,7 @@ function syncTools(s){
 
         const hint=create('small');
 
-        hint.setAttribute(
-            'role',
-            'status'
-        );
+        hint.setAttribute('role','status');
 
         box.append(row);
         box.append(seed);
@@ -1967,13 +1994,15 @@ function syncTools(s){
         hint
     }=s.toolNodes;
 
-    for(const [mode,button] of Object.entries(buttons)){
+    for(
+        const [mode,button]
+        of Object.entries(buttons)
+    ){
 
         if(
-            button.getAttribute?.('aria-pressed')!==
-            String(s.mode===mode)
+            button.getAttribute?.('aria-pressed')
+            !==String(s.mode===mode)
         ){
-
             button.setAttribute(
                 'aria-pressed',
                 String(s.mode===mode)
@@ -1986,13 +2015,9 @@ function syncTools(s){
     const rows=s.catalog??[];
 
     const key=JSON.stringify([
-
         rows.map(r=>r.code),
-
         b.profile.level,
-
         b.wallet.coins,
-
         s.catalogPending
     ]);
 
@@ -2004,11 +2029,8 @@ function syncTools(s){
 
         const first=create(
             'option',
-
             s.catalogPending
-
                 ?'กำลังโหลดเมล็ด…'
-
                 :'เลือกเมล็ดพันธุ์'
         );
 
@@ -2019,19 +2041,13 @@ function syncTools(s){
         for(const r of rows){
 
             const ok=s.picker.cropEligibility(
-
                 r,
-
                 b.profile.level,
-
                 b.wallet.coins
-
             )==='AVAILABLE';
 
             const option=create(
-
                 'option',
-
                 r.name+
                 ' • '+
                 r.price+
@@ -2054,51 +2070,35 @@ function syncTools(s){
         !rows.length||
         s.blocked;
 
-    const label=s.toolError||
-
-        (s.blocked
-
+    const label=s.toolError||(
+        s.blocked
             ?'ตรวจสอบข้อมูลก่อนเล่นต่อ'
-
             :s.mode==='hand'
-
                 ?'หมุน / ซูมฟาร์ม'
-
                 :s.mode==='plant'
-
                     ?(
                         s.seed
-
                             ?(
                                 s.picker.cropEligibility(
-
                                     rows.find(
                                         r=>r.code===s.seed
                                     ),
-
                                     b.profile.level,
-
                                     b.wallet.coins
-
                                 )==='AVAILABLE'
-
-                                    ?'ลากผ่านแปลงว่าง'
-
-                                    :'Coins ไม่พอหรือยังไม่ปลดล็อก'
+                                ?'ลากผ่านแปลงว่าง'
+                                :'Coins ไม่พอหรือยังไม่ปลดล็อก'
                             )
-
                             :'เลือกเมล็ดก่อนลาก'
                     )
-
                     :s.mode==='water'
-
                         ?'ลากผ่านพืชที่ยังไม่ได้รดน้ำ'
-
                         :'ลากผ่านพืชที่พร้อมเก็บเกี่ยว'
-        );
+    );
 
-    if(hint.textContent!==label)
+    if(hint.textContent!==label){
         hint.textContent=label;
+    }
 }
 
 function hitPlot(s,x,y){
