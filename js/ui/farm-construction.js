@@ -1,10 +1,12 @@
-/** Siam Harvest 3D — 12D-R1: SHOP + READ-ONLY PLACEMENT */
+/** Siam Harvest 3D — 12D-R3
+ * Construction Shop
+ * Building Placement
+ * Building Thumbnail Integration
+ */
 
-import {getSupabaseClient}
-    from '../services/supabase-client.js';
+import {getSupabaseClient} from '../services/supabase-client.js';
 
-import {startBuildingPreview}
-    from './farm-building-preview.js?v=12C-R1';
+import {startBuildingPreview} from './farm-building-preview.js?v=12C-R1';
 
 import {
     startBuildingPlacement,
@@ -14,51 +16,96 @@ import {
 import {
     mountBuildingThumbnails,
     stopBuildingThumbnails
-} from './farm-building-thumbnails.js?v=12D-R2';
+} from './farm-building-thumbnails.js?v=12D-R3';
+
+// ======================================
+// 01. CONFIGURATION
+// ======================================
 
 const ID='sh-farm-construction';
 
 const STARTER=new Set([
-    'thai_house','barn','silo'
+    'thai_house',
+    'barn',
+    'silo'
 ]);
 
 const nat=n=>Number.isSafeInteger(n)&&n>=0;
+
 const pos=n=>nat(n)&&n>0;
+
 const fmt=n=>n.toLocaleString('th-TH');
 
 let c=null;
 
+// ======================================
+// 02. UI HELPERS
+// ======================================
+
 function el(tag,text,cls){
+
     const n=document.createElement(tag);
+
     if(text!=null)n.textContent=text;
+
     if(cls)n.className=cls;
+
     return n;
+
 }
 
 function button(text,fn){
+
     const n=el('button',text);
+
     n.type='button';
+
     n.addEventListener('click',e=>{
+
         if(e.isTrusted)fn();
+
     });
+
     return n;
+
 }
 
+// ======================================
+// 03. PLAYER RUNTIME
+// ======================================
+
 function context(){
+
     const x=c?.ui.getPlayerRuntimeContext();
-    return c?.running&&x&&
-        c.ui.isPlayerRuntimeCurrent(x)?x:null;
+
+    return c?.running&&
+
+        x&&
+
+        c.ui.isPlayerRuntimeCurrent(x)
+
+        ?x:null;
+
 }
 
 function active(){
+
     return !!(
+
         c?.ctx&&
+
         context()===c.ctx&&
+
         c.farm.context===c.ctx&&
+
         c.farm.valid(c.ctx)&&
+
         c.farm.root.isConnected&&
+
         c.farm.view?.canvas?.isConnected
+
     );
+
 }
 
 function snapshot(){
@@ -66,10 +113,15 @@ function snapshot(){
     if(!active())return null;
 
     const valid=s=>
+
         s?.userId===c.ctx.userId&&
+
         s.profile?.userId===c.ctx.userId&&
+
         pos(s.profile.level)&&
+
         nat(s.wallet?.coins)&&
+
         Array.isArray(s.buildings);
 
     const s=c.game.getSnapshot();
@@ -77,8 +129,14 @@ function snapshot(){
     if(valid(s))return s;
 
     return valid(c.farm.snapshot)
-        ?c.farm.snapshot:null;
+        ?c.farm.snapshot
+        :null;
+
 }
+
+// ======================================
+// 04. BUILDING ELIGIBILITY
+// ======================================
 
 function rows(s){
 
@@ -87,17 +145,35 @@ function rows(s){
     return c.catalog.map(m=>{
 
         const owned=s.buildings.filter(
+
             b=>b.buildingCode===m.code
+
         ).length;
 
         const rule=
-            STARTER.has(m.code)||m.price===0?'STARTER':
-            s.profile.level<m.level?'LEVEL_LOCKED':
-            s.wallet.coins<m.price?'COINS_INSUFFICIENT':
-            'AVAILABLE';
 
-        return {...m,owned,rule};
+            STARTER.has(m.code)||m.price===0
+
+            ?'STARTER'
+
+            :s.profile.level<m.level
+
+            ?'LEVEL_LOCKED'
+
+            :s.wallet.coins<m.price
+
+            ?'COINS_INSUFFICIENT'
+
+            :'AVAILABLE';
+
+        return {
+            ...m,
+            owned,
+            rule
+        };
+
     });
+
 }
 
 function idle(){
@@ -105,14 +181,26 @@ function idle(){
     const a=c?.actions.getInstantActionStatus();
 
     return !!(
+
         a?.running&&
+
         !a.busy&&
+
         !a.queued&&
+
         !a.dirty&&
+
         !a.syncing&&
+
         !a.blocked
+
     );
+
 }
+
+// ======================================
+// 05. PREVIEW VALIDATION
+// ======================================
 
 function previewValid(){
 
@@ -122,33 +210,55 @@ function previewValid(){
     if(p?.kind==='PLACEMENT'){
 
         return !!(
+
             active()&&
+
             p.active()&&
+
             p.view===v&&
+
             p.group.parent===v.scene
+
         );
+
     }
 
     return !!(
+
         p&&
+
         active()&&
+
         c.node?.isConnected&&
+
         p.view===v&&
+
         !v.dead&&
+
         p.group.parent===v.scene&&
 
         v.plan.objects.every(o=>
+
             p.cell.x>=o.x+o.width||
+
             p.cell.x+p.width<=o.x||
+
             p.cell.z>=o.z+o.depth||
+
             p.cell.z+p.depth<=o.z
+
         )&&
 
         p.cell.x>=0&&
+
         p.cell.z>=0&&
+
         p.cell.x+p.width<=v.plan.W&&
+
         p.cell.z+p.depth<=v.plan.D
+
     );
+
 }
 
 function stopPreview(){
@@ -162,7 +272,9 @@ function stopPreview(){
     if(p)p.dispose();
 
     c.previewError='';
+
     c.signature=null;
+
 }
 
 function back(){
@@ -174,7 +286,12 @@ function back(){
     c?.body?.querySelector?.(
         '.shc-detail .shc-action'
     )?.focus();
+
 }
+
+// ======================================
+// 06. PLACEMENT STATUS
+// ======================================
 
 function placementLabel(s){
 
@@ -186,21 +303,35 @@ function placementLabel(s){
 
     n.textContent=(
 
-        s.valid?'วางได้':
+        s.valid
 
-        s.reason==='COLLISION'
+        ?'วางได้'
+
+        :s.reason==='COLLISION'
+
         ?'ตำแหน่งทับอาคารหรือแปลง'
 
         :'ตำแหน่งไม่ถูกต้อง / นอกเขตฟาร์ม'
 
     )+
 
-    ' • '+s.width+' × '+s.depth+
+    ' • '+s.width+
+
+    ' × '+s.depth+
+
     ' • '+s.rotation+'°';
 
-    n.style.color=
-        s.valid?'#356d2d':'#a33824';
+    n.style.color=s.valid
+
+        ?'#356d2d'
+
+        :'#a33824';
+
 }
+
+// ======================================
+// 07. OPEN BUILDING PREVIEW
+// ======================================
 
 function beginPreview(placement=false){
 
@@ -216,10 +347,13 @@ function beginPreview(placement=false){
         draw();
 
         return;
+
     }
 
     const r=rows(snapshot()).find(
+
         x=>x.id===c.selected
+
     );
 
     if(!r)return;
@@ -229,7 +363,9 @@ function beginPreview(placement=false){
         if(placement){
 
             const owner=c;
+
             const overlay=c.node;
+
             const ctx=c.ctx;
 
             c.preview=startBuildingPlacement(
@@ -241,38 +377,60 @@ function beginPreview(placement=false){
                 overlay,
 
                 ()=>c===owner&&
+
                     c.ctx===ctx&&
+
                     c.node===overlay&&
+
                     active()&&
+
                     idle(),
 
                 placementLabel
+
             );
 
         }else{
 
             c.preview=startBuildingPreview(
-                c.farm.view,r
+
+                c.farm.view,
+
+                r
+
             );
+
         }
 
     }catch(e){
 
         c.previewError=
+
             e?.message==='NO_FREE_PREVIEW_SPACE'
+
             ?'ไม่มีพื้นที่ว่างสำหรับแสดงตัวอย่าง'
+
             :'ไม่สามารถแสดงตัวอย่างอาคารได้';
 
         console.warn(
+
             'SH3D_BUILDING_PREVIEW',
+
             e?.message
+
         );
+
     }
 
     c.signature=null;
 
     draw();
+
 }
+
+// ======================================
+// 08. CLOSE CONSTRUCTION SHOP
+// ======================================
 
 function close(){
 
@@ -285,15 +443,24 @@ function close(){
     c.node?.remove();
 
     c.node=null;
+
     c.body=null;
+
     c.selected=null;
 
     for(const [n,old] of c.inert){
+
         n.inert=old;
+
     }
 
     c.inert.clear();
+
 }
+
+// ======================================
+// 09. ACCOUNT ISOLATION
+// ======================================
 
 function adopt(){
 
@@ -304,31 +471,49 @@ function adopt(){
     close();
 
     c.ctx=x;
+
     c.catalog=null;
+
     c.ticket=null;
+
     c.error='';
+
     c.reads=0;
+
 }
+
+// ======================================
+// 10. LOAD BUILDING MASTER
+// ======================================
 
 async function load(){
 
     if(!snapshot()||c.catalog||c.ticket)return;
 
     const owner=c;
+
     const ctx=c.ctx;
+
     const ticket={};
 
     c.ticket=ticket;
+
     c.error='';
+
     c.reads++;
 
     draw();
 
     const valid=()=>
+
         c===owner&&
+
         c.running&&
+
         context()===ctx&&
+
         c.ctx===ctx&&
+
         c.ticket===ticket;
 
     try{
@@ -338,17 +523,23 @@ async function load(){
         if(!valid())return;
 
         const r=await client
+
             .from('building_master')
+
             .select(
                 'id,building_code,name_th,building_type,build_price,build_time_seconds,unlock_level,grid_width,grid_depth,storage_bonus,model_key,is_active'
             )
+
             .eq('is_active',true)
+
             .order('unlock_level');
 
         if(!valid())return;
 
         if(r.error||!Array.isArray(r.data)){
+
             throw Error('CATALOG_READ_FAILED');
+
         }
 
         const list=r.data.map(m=>{
@@ -356,54 +547,100 @@ async function load(){
             const price=Number(m.build_price);
 
             if(
+
                 m.is_active!==true||
-                typeof m.id!=='string'||!m.id||
+
+                typeof m.id!=='string'||
+
+                !m.id||
+
                 typeof m.building_code!=='string'||
+
                 !m.building_code||
+
                 typeof m.name_th!=='string'||
+
                 !m.name_th.trim()||
+
                 m.build_price==null||
+
                 !nat(price)||
+
                 !pos(m.unlock_level)||
+
                 !pos(m.grid_width)||
+
                 !pos(m.grid_depth)||
+
                 !nat(m.build_time_seconds)
+
             ){
-                throw Error('INVALID_BUILDING_MASTER');
+
+                throw Error(
+                    'INVALID_BUILDING_MASTER'
+                );
+
             }
 
             return {
+
                 id:m.id,
+
                 code:m.building_code,
+
                 name:m.name_th,
+
                 type:m.building_type,
+
                 price,
+
                 seconds:m.build_time_seconds,
+
                 level:m.unlock_level,
+
                 width:m.grid_width,
+
                 depth:m.grid_depth,
+
                 storageBonus:m.storage_bonus,
+
                 modelKey:m.model_key
+
             };
+
         });
 
         if(
-            new Set(list.map(m=>m.id)).size!==
-            list.length
+
+            new Set(
+                list.map(m=>m.id)
+            ).size!==list.length
+
         ){
+
             throw Error('DUPLICATE_ID');
+
         }
 
         c.catalog=list.sort(
-            (a,b)=>a.level-b.level||
-                   a.price-b.price||
-                   a.code.localeCompare(b.code)
+
+            (a,b)=>
+
+                a.level-b.level||
+
+                a.price-b.price||
+
+                a.code.localeCompare(b.code)
+
         );
 
     }catch{
 
         if(valid()){
-            c.error='โหลดข้อมูลสิ่งปลูกสร้างไม่สำเร็จ';
+
+            c.error=
+                'โหลดข้อมูลสิ่งปลูกสร้างไม่สำเร็จ';
+
         }
 
     }finally{
@@ -413,34 +650,65 @@ async function load(){
             c.ticket=null;
 
             draw();
+
         }
+
     }
+
 }
+
+// ======================================
+// 11. DISPLAY HELPERS
+// ======================================
 
 const ruleText=r=>({
 
     STARTER:r.owned
+
         ?'อาคารเริ่มต้น • มีแล้ว'
+
         :'อาคารเริ่มต้น • ไม่เปิดขาย',
 
-    LEVEL_LOCKED:'ปลดล็อก Level '+r.level,
+    LEVEL_LOCKED:
 
-    COINS_INSUFFICIENT:'Coins ไม่เพียงพอ',
+        'ปลดล็อก Level '+r.level,
 
-    AVAILABLE:'พร้อมเลือก'
+    COINS_INSUFFICIENT:
+
+        'Coins ไม่เพียงพอ',
+
+    AVAILABLE:
+
+        'พร้อมเลือก'
 
 })[r.rule];
 
 function duration(n){
 
-    return n===0?'ทันที':
+    return n===0
 
-        n<60?n+' วินาที':
+        ?'ทันที'
 
-        Math.floor(n/60)+' นาที'+
+        :n<60
 
-        (n%60?' '+n%60+' วินาที':'');
+        ?n+' วินาที'
+
+        :Math.floor(n/60)+' นาที'+(
+
+            n%60
+
+            ?' '+n%60+' วินาที'
+
+            :''
+
+        );
+
 }
+
+// ======================================
+// 12. DRAW CONSTRUCTION SHOP
+// ======================================
+
 function draw(){
 
     if(!c?.node)return;
@@ -452,6 +720,7 @@ function draw(){
         close();
 
         return;
+
     }
 
     if(c.preview&&!previewValid()){
@@ -460,36 +729,53 @@ function draw(){
 
         c.previewError=
             'ฉากฟาร์มเปลี่ยนแปลง กรุณาเลือกตัวอย่างใหม่';
+
     }
 
     const all=rows(s);
 
     const selected=all.find(
+
         r=>r.id===c.selected
+
     );
 
     c.node.className=c.preview?
 
         (
+
             c.preview.kind==='PLACEMENT'
+
             ?'shc-preview-mode shc-placement-mode'
+
             :'shc-preview-mode'
+
         )
 
         :'';
 
+    // ======================================
+    // BUILDING PREVIEW MODE
+    // ======================================
+
     if(c.preview&&selected){
 
-    stopBuildingThumbnails();
+        stopBuildingThumbnails();
 
         const placement=
+
             c.preview.kind==='PLACEMENT';
 
         const signature=JSON.stringify([
+
             'preview',
+
             selected.id,
+
             selected.rule,
+
             placement
+
         ]);
 
         if(placement)c.preview.refresh();
@@ -497,27 +783,38 @@ function draw(){
         if(c.signature===signature){
 
             if(placement){
-                placementLabel(c.preview.status());
+
+                placementLabel(
+                    c.preview.status()
+                );
+
             }
 
             return;
+
         }
 
         c.signature=signature;
 
         const p=el(
-            'div',null,'shc-preview-panel'
+            'div',
+            null,
+            'shc-preview-panel'
         );
 
         const top=el('header');
 
         top.append(
+
             el('strong',selected.name),
+
             button('✕',close)
+
         );
 
         const backButton=button(
-            'กลับหน้าร้าน',back
+            'กลับหน้าร้าน',
+            back
         );
 
         backButton.className='shc-action';
@@ -529,9 +826,13 @@ function draw(){
             label.id='sh-placement-status';
 
             const controls=el(
+
                 'div',
+
                 null,
+
                 'shc-placement-controls'
+
             );
 
             controls.append(
@@ -555,6 +856,7 @@ function draw(){
                     'เริ่มใหม่',
                     ()=>c.preview?.reset()
                 )
+
             );
 
             p.append(
@@ -572,11 +874,11 @@ function draw(){
 
                 el(
                     'small',
-                    'ทดลองวางเท่านั้น • '+
-                    ruleText(selected)
+                    'ทดลองวางเท่านั้น • '+ruleText(selected)
                 ),
 
                 backButton
+
             );
 
         }else{
@@ -586,40 +888,67 @@ function draw(){
                 top,
 
                 el(
+
                     'p',
+
                     'ตัวอย่าง 3D • '+
-                    selected.width+' × '+
-                    selected.depth+' ช่อง'
+
+                    selected.width+
+
+                    ' × '+
+
+                    selected.depth+
+
+                    ' ช่อง'
+
                 ),
 
                 el(
+
                     'small',
+
                     'ยังไม่ก่อสร้างจริง • '+
+
                     ruleText(selected)
+
                 ),
 
                 backButton
+
             );
+
         }
 
         c.body.replaceChildren(p);
 
         if(placement){
-            placementLabel(c.preview.status());
+
+            placementLabel(
+                c.preview.status()
+            );
+
         }
 
         backButton.focus();
 
         return;
+
     }
+
+    // ======================================
+    // NORMAL CONSTRUCTION CATALOG
+    // ======================================
 
     const content=el('div');
 
     const top=el('header');
 
     top.append(
+
         el('strong','ก่อสร้าง'),
+
         button('✕',close)
+
     );
 
     content.append(
@@ -627,31 +956,53 @@ function draw(){
         top,
 
         el(
+
             'p',
+
             'Level '+s.profile.level+
-            '  •  '+fmt(s.wallet.coins)+' Coins',
+
+            '  •  '+
+
+            fmt(s.wallet.coins)+
+
+            ' Coins',
 
             'shc-wallet'
+
         )
+
     );
 
     if(c.ticket){
 
         content.append(
-            el('p','กำลังโหลดรายการอาคาร…')
+
+            el(
+                'p',
+                'กำลังโหลดรายการอาคาร…'
+            )
+
         );
 
     }else if(c.error){
 
         content.append(
+
             el('p',c.error),
-            button('ลองใหม่',()=>void load())
+
+            button(
+                'ลองใหม่',
+                ()=>void load()
+            )
+
         );
 
     }else{
 
         const list=el(
-            'div',null,'shc-list'
+            'div',
+            null,
+            'shc-list'
         );
 
         for(const r of all){
@@ -663,13 +1014,17 @@ function draw(){
                 c.previewError='';
 
                 draw();
+
             });
 
             b.className='shc-row';
 
             b.setAttribute(
+
                 'aria-pressed',
+
                 String(r.id===c.selected)
+
             );
 
             b.append(
@@ -677,73 +1032,133 @@ function draw(){
                 el('strong',r.name),
 
                 el(
+
                     'small',
-                    fmt(r.price)+' Coins • '+
-                    r.width+' × '+r.depth+' ช่อง'
+
+                    fmt(r.price)+
+
+                    ' Coins • '+
+
+                    r.width+
+
+                    ' × '+
+
+                    r.depth+
+
+                    ' ช่อง'
+
                 ),
 
                 el(
+
                     'span',
+
                     ruleText(r),
+
                     'shc-'+r.rule.toLowerCase()
+
                 )
+
             );
 
             list.append(b);
+
         }
 
         if(!all.length){
 
             list.append(
+
                 el(
                     'p',
                     'ไม่มีสิ่งปลูกสร้างที่เปิดใช้งาน'
                 )
+
             );
+
         }
 
         content.append(list);
+
     }
+
+    // ======================================
+    // BUILDING DETAILS
+    // ======================================
 
     if(selected){
 
         const d=el(
-            'div',null,'shc-detail'
+            'div',
+            null,
+            'shc-detail'
         );
 
         d.append(
 
-            el('strong',selected.name),
-
             el(
-                'p',
-                'ราคา '+fmt(selected.price)+
-                ' Coins • Level '+selected.level
+                'strong',
+                selected.name
             ),
 
             el(
+
                 'p',
-                'พื้นที่ '+selected.width+
-                ' × '+selected.depth+' ช่อง'
+
+                'ราคา '+
+
+                fmt(selected.price)+
+
+                ' Coins • Level '+
+
+                selected.level
+
             ),
 
             el(
+
                 'p',
+
+                'พื้นที่ '+
+
+                selected.width+
+
+                ' × '+
+
+                selected.depth+
+
+                ' ช่อง'
+
+            ),
+
+            el(
+
+                'p',
+
                 'เวลาก่อสร้าง '+
+
                 duration(selected.seconds)
+
             ),
 
-            el('p',ruleText(selected)),
+            el(
+                'p',
+                ruleText(selected)
+            ),
 
             el(
                 'small',
                 'ยังไม่เปิดก่อสร้างจริง'
             )
+
         );
 
         const p=button(
+
             'ดูตัวอย่าง 3D',
+
             beginPreview
+
         );
 
         p.className='shc-action';
@@ -757,42 +1172,68 @@ function draw(){
                 'ทดลองวางในฟาร์ม',
 
                 ()=>beginPreview(true)
+
             );
 
             place.className='shc-action';
 
             d.append(place);
+
         }
 
         if(c.previewError){
 
             d.append(
+
                 el(
+
                     'p',
+
                     c.previewError,
+
                     'shc-coins_insufficient'
+
                 )
+
             );
+
         }
 
         content.append(d);
+
     }
 
+    // ======================================
+    // RENDER SIGNATURE
+    // ======================================
+
     const signature=JSON.stringify([
+
         s.profile.level,
+
         s.wallet.coins,
+
         all,
+
         c.selected,
+
         !!c.ticket,
+
         c.error,
+
         c.previewError
+
     ]);
 
     if(c.signature===signature)return;
 
-       c.signature=signature;
+    c.signature=signature;
 
     c.body.replaceChildren(content);
+
+    // ======================================
+    // 12D-R3 BUILDING THUMBNAILS
+    // ======================================
 
     mountBuildingThumbnails(
 
@@ -801,8 +1242,14 @@ function draw(){
         content.querySelector('.shc-list'),
 
         all
+
     );
+
 }
+
+// ======================================
+// 13. OPEN CONSTRUCTION SHOP
+// ======================================
 
 function open(){
 
@@ -811,12 +1258,18 @@ function open(){
     if(!snapshot()||c.node)return;
 
     if([
+
         'sh-farm-market',
+
         'sh-farm-inventory',
+
         'sh-farm-progression'
-    ].some(id=>document.getElementById(id))){
-        return;
-    }
+
+    ].some(
+
+        id=>document.getElementById(id)
+
+    ))return;
 
     c.selection.clearFarmSelection();
 
@@ -826,11 +1279,20 @@ function open(){
 
     const box=el('section');
 
-    box.setAttribute('role','dialog');
+    box.setAttribute(
+        'role',
+        'dialog'
+    );
 
-    box.setAttribute('aria-modal','true');
+    box.setAttribute(
+        'aria-modal',
+        'true'
+    );
 
-    box.setAttribute('aria-label','ก่อสร้าง');
+    box.setAttribute(
+        'aria-label',
+        'ก่อสร้าง'
+    );
 
     box.tabIndex=-1;
 
@@ -843,15 +1305,22 @@ function open(){
     n.addEventListener('click',e=>{
 
         if(e.target===n&&!c.preview){
+
             close();
+
         }
+
     });
 
     for(const child of c.farm.root.children){
 
-        c.inert.set(child,child.inert);
+        c.inert.set(
+            child,
+            child.inert
+        );
 
         child.inert=true;
+
     }
 
     c.node=n;
@@ -865,7 +1334,13 @@ function open(){
     box.focus();
 
     void load();
+
 }
+
+// ======================================
+// 14. STYLES
+// ======================================
+
 const CSS=`
 
 #${ID}{
@@ -876,7 +1351,7 @@ const CSS=`
     display:flex;
     align-items:center;
     justify-content:center;
-    padding:12px
+    padding:12px;
 }
 
 #${ID} section{
@@ -890,14 +1365,14 @@ const CSS=`
     padding:14px;
     color:#4b3823;
     box-shadow:0 5px 0 #66482c;
-    font:inherit
+    font:inherit;
 }
 
 #${ID} header{
     display:flex;
     align-items:center;
     justify-content:space-between;
-    font-size:20px
+    font-size:20px;
 }
 
 #${ID} button{
@@ -907,13 +1382,13 @@ const CSS=`
     border-radius:9px;
     padding:8px;
     background:#fff8e7;
-    color:#4b3823
+    color:#4b3823;
 }
 
 #${ID} header button{
     background:#79532e;
     color:white;
-    min-width:42px
+    min-width:42px;
 }
 
 #${ID} .shc-wallet,
@@ -921,7 +1396,7 @@ const CSS=`
     background:#e8dec0;
     padding:10px;
     border-radius:9px;
-    margin:10px 0
+    margin:10px 0;
 }
 
 #${ID} .shc-list{
@@ -930,41 +1405,41 @@ const CSS=`
         repeat(auto-fit,minmax(135px,1fr));
     gap:8px;
     max-height:40vh;
-    overflow:auto
+    overflow:auto;
 }
 
 #${ID} .shc-row{
     text-align:left;
     display:grid;
-    gap:5px
+    gap:5px;
 }
 
 #${ID} .shc-row[aria-pressed=true]{
     border:2px solid #69864a;
-    background:#e2edc3
+    background:#e2edc3;
 }
 
 #${ID} .shc-level_locked,
 #${ID} .shc-starter{
-    color:#765e42
+    color:#765e42;
 }
 
 #${ID} .shc-available{
     color:#3a713b;
-    font-weight:700
+    font-weight:700;
 }
 
 #${ID} .shc-coins_insufficient{
-    color:#a44b32
+    color:#a44b32;
 }
 
 #${ID} small{
     display:block;
-    font-size:12px
+    font-size:12px;
 }
 
 #${ID} p{
-    margin:6px 0
+    margin:6px 0;
 }
 
 #${ID} .shc-action{
@@ -973,97 +1448,140 @@ const CSS=`
     background:#567843;
     color:#fff;
     border-color:#405e32;
-    font-weight:700
+    font-weight:700;
 }
 
 #${ID}.shc-preview-mode{
     background:transparent;
     align-items:flex-end;
-    padding:
-        10px 12px
-        max(12px,env(safe-area-inset-bottom))
+    padding:10px 12px
+        max(12px,env(safe-area-inset-bottom));
 }
 
 #${ID}.shc-preview-mode section{
     width:min(340px,100%);
     max-height:45%;
-    padding:10px
+    padding:10px;
 }
 
 #${ID} .shc-preview-panel header{
-    font-size:17px
+    font-size:17px;
 }
 
 #${ID}.shc-placement-mode section{
-    max-height:80%
+    max-height:80%;
 }
 
 #${ID} .shc-placement-controls{
     display:grid;
     grid-template-columns:repeat(4,1fr);
-    gap:4px
+    gap:4px;
 }
 
 #${ID} .shc-placement-controls button{
     padding:6px 3px;
-    font-size:12px
+    font-size:12px;
 }
 
 #${ID} #sh-placement-status{
     font-weight:700;
-    font-size:13px
+    font-size:13px;
 }
 
 `;
 
+// ======================================
+// 15. INITIALIZE CONSTRUCTION SYSTEM
+// ======================================
+
 export function initializeFarmConstruction(
-    farm,game,ui,selection,actions
+
+    farm,
+
+    game,
+
+    ui,
+
+    selection,
+
+    actions
+
 ){
 
     if(c?.running){
 
         return {
+
             success:true,
+
             code:'CONSTRUCTION_ALREADY_RUNNING'
+
         };
+
     }
 
     if(
+
         !farm?.root?.isConnected||
+
         typeof game?.subscribe!=='function'||
+
         typeof ui?.subscribePlayerRuntime!=='function'||
+
         typeof selection?.clearFarmSelection!=='function'||
+
         typeof actions?.getInstantActionStatus!=='function'||
+
         document.getElementById(ID+'-style')
+
     ){
 
         return {
+
             success:false,
+
             code:'CONSTRUCTION_PRECONDITION_FAILED'
+
         };
+
     }
 
     c={
+
         running:true,
+
         farm,
+
         game,
+
         ui,
+
         selection,
+
         actions,
 
         ctx:null,
+
         catalog:null,
+
         preview:null,
+
         previewError:'',
+
         ticket:null,
+
         error:'',
+
         node:null,
+
         selected:null,
+
         reads:0,
 
         inert:new Map(),
 
         events:new AbortController()
+
     };
 
     const owner=c;
@@ -1075,6 +1593,7 @@ export function initializeFarmConstruction(
         adopt();
 
         draw();
+
     };
 
     try{
@@ -1087,26 +1606,40 @@ export function initializeFarmConstruction(
 
         adopt();
 
-        c.offAuth=
-            ui.subscribePlayerRuntime(update);
+        c.offAuth=ui.subscribePlayerRuntime(
+            update
+        );
 
         c.offState=game.subscribe(
+
             ()=>queueMicrotask(update)
+
         );
 
         c.obs=new MutationObserver(update);
 
         c.obs.observe(
+
             farm.root,
-            {childList:true}
+
+            {
+                childList:true
+            }
+
         );
 
         if(farm.world){
 
             c.obs.observe(
+
                 farm.world,
-                {childList:true}
+
+                {
+                    childList:true
+                }
+
             );
+
         }
 
         farm.root.addEventListener(
@@ -1117,13 +1650,24 @@ export function initializeFarmConstruction(
 
                 if(e.detail?.action==='building'){
 
-                    if(c.node)close();
+                    if(c.node){
 
-                    else open();
+                        close();
+
+                    }else{
+
+                        open();
+
+                    }
+
                 }
+
             },
 
-            {signal:c.events.signal}
+            {
+                signal:c.events.signal
+            }
+
         );
 
         document.addEventListener(
@@ -1136,18 +1680,32 @@ export function initializeFarmConstruction(
 
                     e.preventDefault();
 
-                    if(c.preview)back();
+                    if(c.preview){
 
-                    else close();
+                        back();
+
+                    }else{
+
+                        close();
+
+                    }
+
                 }
+
             },
 
-            {signal:c.events.signal}
+            {
+                signal:c.events.signal
+            }
+
         );
 
         return {
+
             success:true,
+
             code:'FARM_CONSTRUCTION_READY'
+
         };
 
     }catch{
@@ -1155,30 +1713,47 @@ export function initializeFarmConstruction(
         destroyFarmConstruction();
 
         return {
+
             success:false,
+
             code:'CONSTRUCTION_START_FAILED'
+
         };
+
     }
+
 }
+
+// ======================================
+// 16. CONSTRUCTION STATUS
+// ======================================
 
 export function getFarmConstructionStatus(){
 
     if(!c){
 
         return {
+
             running:false,
+
             open:false
+
         };
+
     }
 
     adopt();
 
     if(c.preview&&!previewValid()){
+
         draw();
+
     }
 
     if(c.preview?.kind==='PLACEMENT'){
+
         c.preview.refresh();
+
     }
 
     const s=snapshot();
@@ -1191,11 +1766,23 @@ export function getFarmConstructionStatus(){
 
         activeOwner:!!s,
 
-        open:!!(s&&c.node?.isConnected),
+        open:!!(
 
-        catalogReady:!!(s&&c.catalog),
+            s&&c.node?.isConnected
 
-        loading:!!(s&&c.ticket),
+        ),
+
+        catalogReady:!!(
+
+            s&&c.catalog
+
+        ),
+
+        loading:!!(
+
+            s&&c.ticket
+
+        ),
 
         error:s?c.error:null,
 
@@ -1216,7 +1803,9 @@ export function getFarmConstructionStatus(){
         placement:
 
             s&&
+
             c.preview?.kind==='PLACEMENT'&&
+
             previewValid()
 
             ?c.preview.status()
@@ -1224,7 +1813,9 @@ export function getFarmConstructionStatus(){
             :null,
 
         previewActive:!!(
+
             s&&previewValid()
+
         ),
 
         preview:s&&previewValid()?{
@@ -1241,13 +1832,21 @@ export function getFarmConstructionStatus(){
 
             vertices:c.preview.vertices,
 
-            cell:{...c.preview.cell}
+            cell:{
+                ...c.preview.cell
+            }
 
         }:null,
 
         previewError:s?c.previewError:null
+
     };
+
 }
+
+// ======================================
+// 17. CLEANUP
+// ======================================
 
 export function destroyFarmConstruction(){
 
@@ -1268,4 +1867,5 @@ export function destroyFarmConstruction(){
     c.style?.remove();
 
     c=null;
+
 }

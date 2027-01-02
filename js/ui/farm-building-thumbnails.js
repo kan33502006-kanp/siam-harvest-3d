@@ -1,16 +1,24 @@
-/** Siam Harvest 3D — 12D-R2: catalog thumbnails */
+/** Siam Harvest 3D — 12D-R3: catalog thumbnails */
 
-import {createBuildingModel}
-    from './farm-building-preview.js?v=12C-R1';
+import {createBuildingModel} from './farm-building-preview.js?v=12C-R1';
 
-export const THUMBNAIL_VERSION='12D-R2';
+export const THUMBNAIL_VERSION='12D-R3';
 
-const W=192;
-const H=144;
+const W=192,H=144;
+
+const STARTER_CODES=new Set([
+    'barn',
+    'silo',
+    'thai_house'
+]);
 
 const caches=new WeakMap();
 
 let batch=null;
+
+// ======================================
+// 01. THUMBNAIL CACHE
+// ======================================
 
 function key(r){
 
@@ -20,6 +28,7 @@ function key(r){
         r.width,
         r.depth
     ]);
+
 }
 
 function cacheFor(view){
@@ -34,12 +43,16 @@ function cacheFor(view){
         };
 
         caches.set(view,c);
+
     }
 
     return c;
+
 }
 
-// Render actual building models without editing the farm scene.
+// ======================================
+// 02. THUMBNAIL RENDERING
+// ======================================
 
 function renderThumbnail(view,r){
 
@@ -51,7 +64,11 @@ function renderThumbnail(view,r){
         view.dead||
         renderer.getContext().isContextLost()
     ){
-        throw Error('THUMBNAIL_RENDERER_UNAVAILABLE');
+
+        throw Error(
+            'THUMBNAIL_RENDERER_UNAVAILABLE'
+        );
+
     }
 
     const original={
@@ -73,45 +90,102 @@ function renderThumbnail(view,r){
         ),
 
         clearAlpha:renderer.getClearAlpha()
+
     };
 
     let model,target;
 
     try{
 
+        // ======================================
+        // CREATE REAL BUILDING MODEL
+        // ======================================
+
         model=createBuildingModel(view,r);
+
+        // ======================================
+        // 12D-R3 MATERIAL COLOR CORRECTION
+        // ======================================
+
+        if(!STARTER_CODES.has(r.code)){
+
+            const seen=new Set();
+
+            model.group.traverse(n=>{
+
+                if(!n.isMesh)return;
+
+                const materials=Array.isArray(n.material)
+                    ?n.material
+                    :[n.material];
+
+                for(const m of materials){
+
+                    if(m?.color&&!seen.has(m)){
+
+                        seen.add(m);
+
+                        m.color.convertSRGBToLinear();
+
+                    }
+
+                }
+
+            });
+
+        }
+
+        // ======================================
+        // ISOLATED THUMBNAIL SCENE
+        // ======================================
 
         const scene=new T.Scene();
 
-        scene.background=new T.Color(0xf3ead5);
+        scene.background=new T.Color(
+            0xf3ead5
+        );
 
         scene.add(model.group);
 
-        scene.add(
-            new T.HemisphereLight(
-                0xfff5df,
-                0x899573,
-                1.65
-            )
+        // ======================================
+        // 12D-R3 STUDIO LIGHTING
+        // ======================================
+
+        const hemi=new T.HemisphereLight(
+            0xe2efff,
+            0x74624c,
+            0.76
         );
 
+        hemi.color.convertSRGBToLinear();
+
+        hemi.groundColor.convertSRGBToLinear();
+
+        scene.add(hemi);
+
         const sun=new T.DirectionalLight(
-            0xffe5bd,
-            2.05
+            0xffedcf,
+            1.55
         );
+
+        sun.color.convertSRGBToLinear();
 
         sun.position.set(-5,9,7);
 
         scene.add(sun);
 
         const fill=new T.DirectionalLight(
-            0xddeaff,
-            .65
+            0xffffff,
+            0.30
         );
 
         fill.position.set(5,3,-4);
 
         scene.add(fill);
+
+        // ======================================
+        // CAMERA SETUP
+        // ======================================
 
         const center=model.bounds.getCenter(
             new T.Vector3()
@@ -125,19 +199,33 @@ function renderThumbnail(view,r){
         );
 
         const camera=new T.OrthographicCamera(
-            -1,1,1,-1,.01,radius*20
+
+            -1,
+            1,
+            1,
+            -1,
+            .01,
+            radius*20
+
         );
 
         camera.position.copy(center).add(
 
-            new T.Vector3(1,.83,1.3)
-                .normalize()
-                .multiplyScalar(radius*6)
+            new T.Vector3(
+                1,.83,1.3
+            )
+            .normalize()
+            .multiplyScalar(radius*6)
+
         );
 
         camera.lookAt(center);
 
         camera.updateMatrixWorld(true);
+
+        // ======================================
+        // AUTOMATIC MODEL FITTING
+        // ======================================
 
         const {min,max}=model.bounds;
 
@@ -158,18 +246,18 @@ function renderThumbnail(view,r){
                         );
 
                     left=Math.min(left,p.x);
-
                     right=Math.max(right,p.x);
 
                     bottom=Math.min(bottom,p.y);
-
                     top=Math.max(top,p.y);
+
                 }
+
             }
+
         }
 
         const cx=(left+right)/2;
-
         const cy=(bottom+top)/2;
 
         const half=Math.max(
@@ -191,15 +279,22 @@ function renderThumbnail(view,r){
             top:cy+half,
 
             bottom:cy-half
+
         });
 
         camera.updateProjectionMatrix();
 
+        // ======================================
+        // OFFSCREEN RENDER TARGET
+        // ======================================
+
         target=new T.WebGLRenderTarget(
 
-            W,H,
+            W,
+            H,
 
             {
+
                 depthBuffer:true,
 
                 stencilBuffer:false,
@@ -207,7 +302,9 @@ function renderThumbnail(view,r){
                 minFilter:T.LinearFilter,
 
                 magFilter:T.LinearFilter
+
             }
+
         );
 
         target.texture.encoding=T.sRGBEncoding;
@@ -222,10 +319,26 @@ function renderThumbnail(view,r){
 
         renderer.render(scene,camera);
 
-        const pixels=new Uint8Array(W*H*4);
+        // ======================================
+        // READ IMAGE PIXELS
+        // ======================================
+
+        const pixels=new Uint8Array(
+            W*H*4
+        );
 
         renderer.readRenderTargetPixels(
-            target,0,0,W,H,pixels
+
+            target,
+
+            0,
+            0,
+
+            W,
+            H,
+
+            pixels
+
         );
 
         const canvas=document.createElement(
@@ -233,13 +346,16 @@ function renderThumbnail(view,r){
         );
 
         canvas.width=W;
-
         canvas.height=H;
 
         const ctx=canvas.getContext('2d');
 
         if(!ctx){
-            throw Error('THUMBNAIL_2D_UNAVAILABLE');
+
+            throw Error(
+                'THUMBNAIL_2D_UNAVAILABLE'
+            );
+
         }
 
         const image=ctx.createImageData(W,H);
@@ -258,26 +374,45 @@ function renderThumbnail(view,r){
                 ),
 
                 y*stride
+
             );
+
         }
 
         ctx.putImageData(image,0,0);
 
-        const src=canvas.toDataURL('image/png');
+        const src=canvas.toDataURL(
+            'image/png'
+        );
 
-        if(!src.startsWith('data:image/png;base64,')){
+        if(
+            !src.startsWith(
+                'data:image/png;base64,'
+            )
+        ){
 
-            throw Error('THUMBNAIL_ENCODE_FAILED');
+            throw Error(
+                'THUMBNAIL_ENCODE_FAILED'
+            );
+
         }
 
         return src;
 
     }finally{
 
+        // ======================================
+        // RESTORE ORIGINAL FARM RENDERER
+        // ======================================
+
         renderer.setRenderTarget(
+
             original.target,
+
             original.face,
+
             original.mip
+
         );
 
         renderer.autoClear=original.autoClear;
@@ -289,17 +424,31 @@ function renderThumbnail(view,r){
             original.shadowUpdate;
 
         renderer.setClearColor(
+
             original.clearColor,
+
             original.clearAlpha
+
         );
 
         target?.dispose();
 
         model?.dispose();
 
-        if(!view.dead)view.draw();
+        if(!view.dead){
+
+            view.draw();
+
+        }
+
     }
+
 }
+
+// ======================================
+// 03. DISPLAY THUMBNAIL
+// ======================================
+
 function showImage(box,r,src){
 
     const img=document.createElement('img');
@@ -307,26 +456,31 @@ function showImage(box,r,src){
     img.alt=r.name;
 
     img.width=W;
-
     img.height=H;
 
     img.decoding='async';
 
     img.draggable=false;
 
-    img.style.cssText=
-        'display:block;'+
-        'width:100%;'+
-        'height:100%;'+
-        'object-fit:contain;'+
-        'pointer-events:none;';
+    img.style.cssText=`
+        display:block;
+        width:100%;
+        height:100%;
+        object-fit:contain;
+        pointer-events:none;
+    `;
 
     img.src=src;
 
     box.dataset.thumbState='ready';
 
     box.replaceChildren(img);
+
 }
+
+// ======================================
+// 04. STOP THUMBNAIL GENERATION
+// ======================================
 
 export function stopBuildingThumbnails(){
 
@@ -339,24 +493,45 @@ export function stopBuildingThumbnails(){
     if(b.frame!==null){
 
         cancelAnimationFrame(b.frame);
+
     }
+
 }
 
+// ======================================
+// 05. MOUNT BUILDING THUMBNAILS
+// ======================================
+
 export function mountBuildingThumbnails(
-    view,list,rows
+
+    view,
+
+    list,
+
+    rows
+
 ){
 
     stopBuildingThumbnails();
 
     if(
+
         !view||
+
         view.dead||
+
         !list?.isConnected||
+
         !Array.isArray(rows)
+
     )return;
 
     const cards=Array.from(
-        list.querySelectorAll('.shc-row')
+
+        list.querySelectorAll(
+            '.shc-row'
+        )
+
     );
 
     if(cards.length!==rows.length)return;
@@ -378,6 +553,7 @@ export function mountBuildingThumbnails(
         total:rows.length,
 
         failed:0
+
     };
 
     batch=b;
@@ -390,19 +566,21 @@ export function mountBuildingThumbnails(
 
         box.dataset.thumbState='pending';
 
-        box.style.cssText=
-
-            'width:100%;'+
-            'aspect-ratio:4/3;'+
-            'overflow:hidden;'+
-            'border-radius:6px;'+
-            'background:#f3ead5;'+
-            'display:grid;'+
-            'place-items:center;';
+        box.style.cssText=`
+            width:100%;
+            aspect-ratio:4/3;
+            overflow:hidden;
+            border-radius:6px;
+            background:#f3ead5;
+            display:grid;
+            place-items:center;
+        `;
 
         cards[i].prepend(box);
 
-        const src=cache.images.get(key(r));
+        const src=cache.images.get(
+            key(r)
+        );
 
         if(src){
 
@@ -410,26 +588,41 @@ export function mountBuildingThumbnails(
 
         }else{
 
-            b.queue.push({r,box});
+            b.queue.push({
+                r,
+                box
+            });
+
         }
+
     });
+
+    // ======================================
+    // ONE THUMBNAIL PER FRAME
+    // ======================================
 
     function step(){
 
         b.frame=null;
 
         if(
+
             batch!==b||
+
             view.dead||
+
             !list.isConnected
+
         ){
 
             if(batch===b){
 
                 stopBuildingThumbnails();
+
             }
 
             return;
+
         }
 
         const item=b.queue.shift();
@@ -439,35 +632,48 @@ export function mountBuildingThumbnails(
         try{
 
             const src=renderThumbnail(
-                view,item.r
+
+                view,
+
+                item.r
+
             );
 
             if(cache.images.size>=64){
 
                 cache.images.delete(
+
                     cache.images.keys().next().value
+
                 );
+
             }
 
             cache.images.set(
+
                 key(item.r),
+
                 src
+
             );
 
             cache.generated++;
 
             showImage(
+
                 item.box,
+
                 item.r,
+
                 src
+
             );
 
         }catch(error){
 
             b.failed++;
 
-            item.box.dataset.thumbState=
-                'failed';
+            item.box.dataset.thumbState='failed';
 
             item.box.textContent=
                 'ไม่มีภาพตัวอย่าง';
@@ -481,29 +687,43 @@ export function mountBuildingThumbnails(
                 item.r.code,
 
                 error?.message
+
             );
+
         }
 
         if(batch===b&&b.queue.length){
 
             b.frame=requestAnimationFrame(step);
+
         }
+
     }
 
     if(b.queue.length){
 
         b.frame=requestAnimationFrame(step);
+
     }
+
 }
+
+// ======================================
+// 06. THUMBNAIL STATUS
+// ======================================
 
 export function getBuildingThumbnailStatus(){
 
     const b=batch;
 
     if(
+
         !b||
+
         !b.list.isConnected||
+
         b.view.dead
+
     ){
 
         return {
@@ -521,11 +741,15 @@ export function getBuildingThumbnailStatus(){
             cached:0,
 
             generated:0
+
         };
+
     }
 
     const ready=b.list.querySelectorAll(
+
         '[data-thumb-state="ready"]'
+
     ).length;
 
     return {
@@ -545,5 +769,7 @@ export function getBuildingThumbnailStatus(){
         cached:b.cache.images.size,
 
         generated:b.cache.generated
+
     };
+
 }
