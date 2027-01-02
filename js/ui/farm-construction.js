@@ -11,6 +11,11 @@ import {
     PLACEMENT_VERSION
 } from './farm-building-placement.js?v=12D-R1';
 
+import {
+    mountBuildingThumbnails,
+    stopBuildingThumbnails
+} from './farm-building-thumbnails.js?v=12D-R2';
+
 const ID='sh-farm-construction';
 
 const STARTER=new Set([
@@ -273,6 +278,8 @@ function close(){
 
     if(!c)return;
 
+    stopBuildingThumbnails();
+
     stopPreview();
 
     c.node?.remove();
@@ -472,6 +479,8 @@ function draw(){
         :'';
 
     if(c.preview&&selected){
+
+    stopBuildingThumbnails();
 
         const placement=
             c.preview.kind==='PLACEMENT';
@@ -781,9 +790,18 @@ function draw(){
 
     if(c.signature===signature)return;
 
-    c.signature=signature;
+       c.signature=signature;
 
     c.body.replaceChildren(content);
+
+    mountBuildingThumbnails(
+
+        c.farm.view,
+
+        content.querySelector('.shc-list'),
+
+        all
+    );
 }
 
 function open(){
