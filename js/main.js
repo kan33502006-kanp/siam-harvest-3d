@@ -1,8 +1,8 @@
-/** Siam Harvest 3D — 11H-04.07-H-R2-UX1 */
+/** Siam Harvest 3D — 12B-R1 */
 
 import { AppBootstrap } from './core/app-bootstrap.js';
 
-const VERSION = '11H-04.07-H-R2-UX1';
+const VERSION = '12B-R1';
 
 const FARM_SCENE_MODULE =
     './ui/farm-scene.js?v=11H-04.06-D-R1';
@@ -46,6 +46,9 @@ const MARKET_MODULE =
 const PROGRESSION_MODULE =
     './ui/farm-progression.js?v=11H-04.07-H-R2';
 
+const CONSTRUCTION_MODULE =
+    './ui/farm-construction.js?v=12B-R1';
+
 const app = new AppBootstrap();
 
 let started = false;
@@ -87,6 +90,8 @@ function publish(stage,details={}) {
 
         progressionModule:absolute(PROGRESSION_MODULE),
 
+        constructionModule:absolute(CONSTRUCTION_MODULE),
+
         stage,
 
         ...details
@@ -106,7 +111,9 @@ async function startOptional(
 ) {
 
     let result = {
+
         success:false,
+
         code:label+'_IMPORT_FAILED'
     };
 
@@ -148,12 +155,16 @@ async function startApplication() {
         await app.initialize();
 
         if (!app.initialized){
+
             throw new Error('APP_INIT_FAILED');
         }
 
         const {
+
             playerDataBinding,
+
             initializePlayerDataBinding
+
         } = await import(
             './ui/player-data-binding.js'
         );
@@ -164,122 +175,161 @@ async function startApplication() {
         if (!binding.success){
 
             throw new Error(
-                binding.code||
+                binding.code ||
                 'BINDING_INIT_FAILED'
             );
         }
 
         const {
+
             farmScene,
+
             initializeFarmScene
+
         } = await import(FARM_SCENE_MODULE);
 
         const bridge = initializeFarmScene();
 
         if (
-            !bridge.success||
+            !bridge.success ||
             !farmScene.getStatus().running
         ){
+
             throw new Error(
-                bridge.code||
+                bridge.code ||
                 'FARM_BRIDGE_INIT_FAILED'
             );
         }
 
         publish(
             'BRIDGE_STARTED',
-            {
-                bridgeCode:bridge.code
-            }
+            {bridgeCode:bridge.code}
         );
 
         const [
+
             {authUI},
+
             {gameState}
+
         ] = await Promise.all([
+
             import('./ui/auth-ui.js'),
+
             import('./core/game-state.js')
         ]);
 
         const args = [
+
             farmScene,
+
             gameState,
+
             authUI
         ];
 
-        const environment =
-            await startOptional(
-                ENVIRONMENT_MODULE,
-                'initializeFarmEnvironment',
-                'ENVIRONMENT',
-                args
-            );
+        const environment = await startOptional(
 
-        const crops =
-            await startOptional(
-                CROP_MODULE,
-                'initializeFarmCrops',
-                'CROP',
-                args
-            );
+            ENVIRONMENT_MODULE,
 
-        const water =
-            await startOptional(
-                WATER_MODULE,
-                'initializeFarmWater',
-                'WATER',
-                args
-            );
+            'initializeFarmEnvironment',
 
-        const ambient =
-            await startOptional(
-                AMBIENT_MODULE,
-                'initializeFarmAmbient',
-                'AMBIENT',
-                args
-            );
+            'ENVIRONMENT',
 
-        const graphics =
-            await startOptional(
-                GRAPHICS_MODULE,
-                'initializeFarmGraphics',
-                'GRAPHICS',
-                args
-            );
+            args
+        );
 
-        const selection =
-            await startOptional(
-                SELECTION_MODULE,
-                'initializeFarmSelection',
-                'SELECTION',
-                args
-            );
+        const crops = await startOptional(
+
+            CROP_MODULE,
+
+            'initializeFarmCrops',
+
+            'CROP',
+
+            args
+        );
+
+        const water = await startOptional(
+
+            WATER_MODULE,
+
+            'initializeFarmWater',
+
+            'WATER',
+
+            args
+        );
+
+        const ambient = await startOptional(
+
+            AMBIENT_MODULE,
+
+            'initializeFarmAmbient',
+
+            'AMBIENT',
+
+            args
+        );
+
+        const graphics = await startOptional(
+
+            GRAPHICS_MODULE,
+
+            'initializeFarmGraphics',
+
+            'GRAPHICS',
+
+            args
+        );
+
+        const selection = await startOptional(
+
+            SELECTION_MODULE,
+
+            'initializeFarmSelection',
+
+            'SELECTION',
+
+            args
+        );
 
         const instantModule =
             await import(PLANTING_MODULE);
 
         const instant =
             instantModule.createInstantFarmProjection(
+
                 farmScene,
+
                 gameState,
+
                 authUI,
+
                 playerDataBinding
             );
 
         const interactionArgs = [
+
             instant.farm,
+
             instant.game,
+
             authUI
         ];
-
-        const panel = selection.success
+                const panel = selection.success
 
             ? await startOptional(
+
                 PANEL_MODULE,
+
                 'initializeFarmObjectPanel',
+
                 'OBJECT_PANEL',
+
                 [
                     ...interactionArgs,
+
                     await import(SELECTION_MODULE)
                 ]
             )
@@ -292,11 +342,16 @@ async function startApplication() {
         const picker = panel.success
 
             ? await startOptional(
+
                 PICKER_MODULE,
+
                 'initializeFarmCropPicker',
+
                 'CROP_PICKER',
+
                 [
                     ...interactionArgs,
+
                     await import(SELECTION_MODULE)
                 ]
             )
@@ -309,13 +364,20 @@ async function startApplication() {
         const planting = picker.success
 
             ? await startOptional(
+
                 PLANTING_MODULE,
+
                 'initializeFarmPlanting',
+
                 'PLANTING',
+
                 [
                     ...interactionArgs,
+
                     await import(SELECTION_MODULE),
+
                     await import(PICKER_MODULE),
+
                     playerDataBinding
                 ]
             )
@@ -328,13 +390,20 @@ async function startApplication() {
         const watering = planting.success
 
             ? await startOptional(
+
                 WATERING_MODULE,
+
                 'initializeFarmWatering',
+
                 'WATERING',
+
                 [
                     ...interactionArgs,
+
                     await import(SELECTION_MODULE),
+
                     playerDataBinding,
+
                     await import(PLANTING_MODULE)
                 ]
             )
@@ -347,9 +416,13 @@ async function startApplication() {
         const plotSeed = watering.success
 
             ? await startOptional(
+
                 PLANTING_MODULE,
+
                 'initializeFarmPlotSeedDrag',
+
                 'PLOT_SEED_DRAG',
+
                 []
             )
 
@@ -361,11 +434,16 @@ async function startApplication() {
         const inventory = plotSeed.success
 
             ? await startOptional(
+
                 INVENTORY_MODULE,
+
                 'initializeFarmInventory',
+
                 'INVENTORY',
+
                 [
                     ...interactionArgs,
+
                     await import(SELECTION_MODULE)
                 ]
             )
@@ -378,16 +456,26 @@ async function startApplication() {
         const market = inventory.success
 
             ? await startOptional(
+
                 MARKET_MODULE,
+
                 'initializeFarmMarket',
+
                 'MARKET',
+
                 [
                     farmScene,
+
                     gameState,
+
                     authUI,
+
                     playerDataBinding,
+
                     instantModule,
+
                     instant.farm,
+
                     await import(SELECTION_MODULE)
                 ]
             )
@@ -400,13 +488,20 @@ async function startApplication() {
         const progression = market.success
 
             ? await startOptional(
+
                 PROGRESSION_MODULE,
+
                 'initializeFarmProgression',
+
                 'PROGRESSION',
+
                 [
                     farmScene,
+
                     gameState,
+
                     authUI,
+
                     await import(PICKER_MODULE)
                 ]
             )
@@ -416,37 +511,72 @@ async function startApplication() {
                 code:'MARKET_NOT_READY'
             };
 
+        const construction = progression.success
+
+            ? await startOptional(
+
+                CONSTRUCTION_MODULE,
+
+                'initializeFarmConstruction',
+
+                'CONSTRUCTION',
+
+                [
+                    farmScene,
+
+                    gameState,
+
+                    authUI,
+
+                    await import(SELECTION_MODULE)
+                ]
+            )
+
+            : {
+                success:false,
+                code:'PROGRESSION_NOT_READY'
+            };
+
         const context =
             authUI.getPlayerRuntimeContext();
 
         let recovery = 'NOT_REQUIRED';
 
         if (
-            context&&
-            authUI.isPlayerRuntimeCurrent(context)&&
-            playerDataBinding.getStatus().status==='READY'&&
+
+            context &&
+
+            authUI.isPlayerRuntimeCurrent(context) &&
+
+            playerDataBinding.getStatus().status
+                ==='READY' &&
+
             !playerDataBinding.getStatus().loading
+
         ) {
 
-            const snapshot =
-                gameState.getSnapshot();
+            const snapshot = gameState.getSnapshot();
 
             if (
-                !snapshot||
+                !snapshot ||
                 snapshot.userId!==context.userId
             ) {
 
                 const result =
-                    await playerDataBinding.refresh({
-                        force:true
-                    });
+                    await playerDataBinding.refresh(
+                        {force:true}
+                    );
 
                 recovery =
                     !authUI.isPlayerRuntimeCurrent(context)
-                        ?'CONTEXT_CHANGED'
-                        :result?.success===true
-                            ?'SAFE_REFRESH_OK'
-                            :result?.code||
+
+                        ? 'CONTEXT_CHANGED'
+
+                        : result?.success===true
+
+                            ? 'SAFE_REFRESH_OK'
+
+                            : result?.code ||
                                 'SAFE_REFRESH_FAILED';
             }
         }
@@ -483,33 +613,33 @@ async function startApplication() {
 
             marketCode:market.code,
 
-            progressionCode:progression.code
+            progressionCode:progression.code,
+
+            constructionCode:construction.code
         });
 
     } catch (error) {
 
-        publish(
-            'ERROR',
-            {
-                code:error?.message||
-                    'UNKNOWN_BOOT_ERROR'
-            }
-        );
+        publish('ERROR',{
+
+            code:error?.message ||
+                'UNKNOWN_BOOT_ERROR'
+        });
     }
 }
 
 if (document.readyState==='loading') {
 
     document.addEventListener(
+
         'DOMContentLoaded',
+
         startApplication,
-        {
-            once:true
-        }
+
+        {once:true}
     );
 
 } else {
 
     void startApplication();
-
 }
